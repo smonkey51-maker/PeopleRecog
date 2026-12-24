@@ -38,6 +38,9 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: ./gradlew connectedDebugAndroidTest --stacktrace
+      - name: Dettagli delle prove fallite
+        if: failure()
+        run: cat app/build/outputs/androidTest-results/connected/debug/*.xml || true
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
