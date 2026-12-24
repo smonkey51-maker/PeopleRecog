@@ -1,0 +1,70 @@
+package it.nforcolin.peoplerecog
+
+import it.nforcolin.peoplerecog.domain.Corpo
+import it.nforcolin.peoplerecog.domain.MODELLO_VISO
+import it.nforcolin.peoplerecog.domain.Movimenti
+import it.nforcolin.peoplerecog.domain.Persona
+import it.nforcolin.peoplerecog.domain.Punto
+import it.nforcolin.peoplerecog.domain.Similitudine
+import it.nforcolin.peoplerecog.domain.Traccia
+import it.nforcolin.peoplerecog.domain.Umore
+import it.nforcolin.peoplerecog.domain.chiE
+import it.nforcolin.peoplerecog.domain.frase
+import it.nforcolin.peoplerecog.domain.probabilita
+import it.nforcolin.peoplerecog.domain.similitudine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class DominioTest {
+    @Test
+    fun allineamentoRitrovaLaTrasformazione() {
+        val nota = Similitudine(1.8f, 0.6f, 40f, -15f)
+        val trovata = similitudine(MODELLO_VISO, MODELLO_VISO.map(nota::applica))
+        assertEquals(nota.a, trovata.a, 0.001f)
+        assertEquals(nota.b, trovata.b, 0.001f)
+        assertEquals(nota.tx, trovata.tx, 0.01f)
+        assertEquals(nota.ty, trovata.ty, 0.01f)
+    }
+
+    @Test
+    fun riconosceSoloChiSomigliaAbbastanza() {
+        val persone = listOf(
+            Persona("Marco", listOf(floatArrayOf(1f, 0f, 0f))),
+            Persona("Anna", listOf(floatArrayOf(0f, 1f, 0f))),
+        )
+        assertEquals("Marco", chiE(floatArrayOf(0.9f, 0.2f, 0f), persone))
+        assertNull(chiE(floatArrayOf(0f, 0f, 1f), persone))
+        assertNull(chiE(floatArrayOf(1f, 0f, 0f), emptyList()))
+    }
+
+    @Test
+    fun laTracciaNonSaltella() {
+        val traccia = Traccia()
+        val felice = probabilita(floatArrayOf(0f, 0f, 0f, 9f, 0f, 0f, 0f))
+        val triste = probabilita(floatArrayOf(0f, 0f, 0f, 0f, 0f, 2f, 0f))
+        traccia.aggiungi(30f, felice, "Marco")
+        traccia.aggiungi(31f, felice, "Marco")
+        traccia.aggiungi(55f, triste, null)
+        assertEquals("Questo è Marco, circa 31 anni, felice", frase(traccia.nome, traccia.anni, traccia.umore))
+        assertEquals("Sconosciuto, circa 40 anni, arrabbiato", frase(null, 40, Umore.RABBIA))
+    }
+
+    private fun corpo(polsoA: Punto?, polsoB: Punto? = null) =
+        Corpo(Punto(100f, 100f), Punto(60f, 160f), Punto(140f, 160f), polsoA, polsoB)
+
+    @Test
+    fun gesti() {
+        val m = Movimenti()
+        assertNull(m.leggi(corpo(Punto(50f, 300f)), 0))
+        assertEquals("mano alzata", m.leggi(corpo(Punto(50f, 50f)), 100))
+        assertEquals("braccia alzate", m.leggi(corpo(Punto(50f, 50f), Punto(150f, 50f)), 200))
+    }
+
+    @Test
+    fun saluto() {
+        val m = Movimenti()
+        val esiti = listOf(40f, 70f, 40f, 70f, 40f).mapIndexed { i, x -> m.leggi(corpo(Punto(x, 50f)), i * 200L) }
+        assertEquals("sta salutando", esiti.last())
+    }
+}
