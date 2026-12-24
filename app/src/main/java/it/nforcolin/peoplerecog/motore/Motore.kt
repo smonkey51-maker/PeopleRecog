@@ -2,6 +2,9 @@ package it.nforcolin.peoplerecog.motore
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Matrix
 import android.graphics.RectF
 import com.google.android.gms.tasks.Tasks
@@ -95,7 +98,7 @@ class Motore(context: Context) : AutoCloseable {
         val frontale = abs(viso.headEulerAngleY) < 20 && abs(viso.headEulerAngleX) < 20
         val anni = if (inseguito.impronta == null || (frontale && tempoMs - inseguito.ultimaEta >= INTERVALLO_ETA_MS)) {
             inseguito.ultimaEta = tempoMs
-            modelli.anni(diritto(immagine, viso, 1.3f))
+            modelli.anni(inBande(immagine, viso, 1.2f))
         } else {
             null
         }
@@ -122,6 +125,32 @@ class Motore(context: Context) : AutoCloseable {
             postTranslate(112f, 112f)
         }
         return ritaglia(immagine, matrice, 224)
+    }
+
+    /** Il riquadro del viso allargato di [margine], intero e senza deformarlo, in un quadrato 384×384 nero. */
+    private fun inBande(immagine: Bitmap, viso: Face, margine: Float): Bitmap {
+        val r = viso.boundingBox
+        val zona = RectF(
+            r.exactCenterX() - r.width() * margine / 2,
+            r.exactCenterY() - r.height() * margine / 2,
+            r.exactCenterX() + r.width() * margine / 2,
+            r.exactCenterY() + r.height() * margine / 2,
+        )
+        zona.intersect(0f, 0f, immagine.width.toFloat(), immagine.height.toFloat())
+        val scala = 384f / max(zona.width(), zona.height())
+        val matrice = Matrix().apply {
+            postTranslate(-zona.centerX(), -zona.centerY())
+            postScale(scala, scala)
+            postTranslate(192f, 192f)
+        }
+        val uscita = Bitmap.createBitmap(384, 384, Bitmap.Config.ARGB_8888)
+        Canvas(uscita).apply {
+            drawColor(Color.BLACK)
+            concat(matrice)
+            clipRect(zona)
+            drawBitmap(immagine, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+        return uscita
     }
 
     /** Di quanti gradi ruotare l'immagine perché gli occhi stiano in orizzontale. */

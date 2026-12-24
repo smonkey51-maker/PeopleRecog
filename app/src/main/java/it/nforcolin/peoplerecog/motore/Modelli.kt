@@ -8,15 +8,13 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
-import it.nforcolin.peoplerecog.domain.correggiEta
-import it.nforcolin.peoplerecog.domain.etaDalleFasce
 import it.nforcolin.peoplerecog.domain.probabilita
 import it.nforcolin.peoplerecog.domain.riordina
 import it.nforcolin.peoplerecog.domain.senzaDisprezzo
 import java.io.File
 import java.nio.FloatBuffer
 
-/** I modelli ONNX: impronta del viso, espressione (tre) ed età (due), di cui si fa la media. */
+/** I modelli ONNX: impronta del viso, espressione (tre, di cui si fa la media) ed età. */
 class Modelli(context: Context) : AutoCloseable {
     private val ambiente = OrtEnvironment.getEnvironment()
     private val volto = carica(context, "volto.onnx")
@@ -24,10 +22,11 @@ class Modelli(context: Context) : AutoCloseable {
     private val umore2 = carica(context, "umore2.onnx")
     private val umore3 = carica(context, "umore3.onnx")
     private val eta = carica(context, "eta.onnx")
-    private val etaFasce = carica(context, "eta_fasce.onnx")
 
     /** ONNX legge da file: caricare decine di MB nella memoria di Java la esaurirebbe. */
     private fun carica(context: Context, nome: String): OrtSession {
+        // La copia di un modello che non si usa più occuperebbe solo spazio.
+        context.noBackupFilesDir.listFiles { f -> f.name.endsWith("-eta_fasce.onnx") }?.forEach { it.delete() }
         val versione = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
         val file = File(context.noBackupFilesDir, "$versione-$nome")
         if (!file.exists()) {
@@ -53,13 +52,25 @@ class Modelli(context: Context) : AutoCloseable {
         riordina(probabilita(esegui(umore3, ritaglio) { v, _ -> v / 127.5f - 1f }))
 
     /**
-     * [ritaglio] è il viso raddrizzato con un po' di margine, 224×224. I due modelli sono addestrati su
-     * raccolte diverse e sbagliano in modi diversi: la media regge meglio di ciascuno sui visi nuovi.
+     * [viso] è il riquadro del volto con un po' di margine, in un quadrato 384×384 a bande nere. Il modello (MiVOLO)
+     * accetta anche il corpo, che qui resta nero: la seconda metà dell'ingresso vale zero in partenza.
      */
-    fun anni(ritaglio: Bitmap): Float {
-        val numero = esegui(eta, ritaglio) { v, canale -> (v / 255f - MEDIE[canale]) / SCARTI[canale] }[0]
-        val fasce = esegui(etaFasce, ritaglio) { v, _ -> v / 127.5f - 1f }
-        return correggiEta((numero.coerceIn(0f, 100f) + etaDalleFasce(fasce)) / 2f)
+    fun anni(viso: Bitmap): Float {
+        val l = viso.width
+        val a = viso.height
+        val pixel = IntArray(l * a)
+        viso.getPixels(pixel, 0, l, 0, 0, l, a)
+        val dati = FloatArray(6 * l * a)
+        for (canale in 0 until 3) {
+            val nero = -MEDIE[canale] / SCARTI[canale]
+            for (i in pixel.indices) {
+                val v = (pixel[i] shr (16 - 8 * canale) and 0xFF) / 255f
+                dati[canale * l * a + i] = (v - MEDIE[canale]) / SCARTI[canale]
+                dati[(canale + 3) * l * a + i] = nero
+            }
+        }
+        // Le prime due uscite sono il genere, che non si usa; la terza è l'età, centrata su 61 anni.
+        return (lancia(eta, dati, longArrayOf(1, 6, a.toLong(), l.toLong()))[2] * 122f + 61f).coerceIn(0f, 100f)
     }
 
     private fun esegui(sessione: OrtSession, immagine: Bitmap, scala: (valore: Float, canale: Int) -> Float): FloatArray {
@@ -74,7 +85,10 @@ class Modelli(context: Context) : AutoCloseable {
             dati[l * a + i] = scala((p shr 8 and 0xFF).toFloat(), 1)
             dati[2 * l * a + i] = scala((p and 0xFF).toFloat(), 2)
         }
-        val forma = longArrayOf(1, 3, a.toLong(), l.toLong())
+        return lancia(sessione, dati, longArrayOf(1, 3, a.toLong(), l.toLong()))
+    }
+
+    private fun lancia(sessione: OrtSession, dati: FloatArray, forma: LongArray): FloatArray {
         OnnxTensor.createTensor(ambiente, FloatBuffer.wrap(dati), forma).use { ingresso ->
             sessione.run(mapOf(sessione.inputNames.first() to ingresso)).use { uscite ->
                 @Suppress("UNCHECKED_CAST")
@@ -89,7 +103,6 @@ class Modelli(context: Context) : AutoCloseable {
         umore2.close()
         umore3.close()
         eta.close()
-        etaFasce.close()
     }
 
     private companion object {

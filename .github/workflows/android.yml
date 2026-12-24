@@ -26,8 +26,6 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
-      - name: Strumenti per ridurre il modello dell'età
-        run: pip install onnx onnxruntime
       - name: Compila e testa
         run: ./gradlew lintDebug testDebugUnitTest assembleRelease --stacktrace
       - name: Prove su emulatore

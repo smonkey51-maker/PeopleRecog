@@ -1,0 +1,5 @@
+eta.onnx: MiVOLO v2 di Irina Tolstykh e Maxim Kuprashevich
+Fonte: https://huggingface.co/iitolstykh/mivolo_v2 (revisione e8bdd8a)
+Licenza: Creative Commons Attribuzione - Non commerciale 4.0 (CC BY-NC 4.0)
+https://creativecommons.org/licenses/by-nc/4.0/deed.it
+Modifiche: convertito in ONNX (opset 18, ingresso fisso 1x6x384x384) con i pesi salvati a 16 bit.
