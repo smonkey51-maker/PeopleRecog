@@ -30,10 +30,10 @@ class Traccia(private val memoriaEta: Int = 7, private val memoriaUmore: Int = 5
 }
 
 fun frase(nome: String?, anni: Int, umore: Umore, sicurezza: Float): String {
-    // Le soglie vengono da una prova su foto con l'espressione nota: sotto 0,5 il modello sbaglia quasi sempre.
+    // Le soglie vengono da una prova su foto con l'espressione nota: sotto 0,45 è più facile che sbagli.
     val espressione = when {
-        sicurezza < 0.5f -> "espressione incerta"
-        sicurezza < 0.65f -> "forse ${umore.parola}"
+        sicurezza < 0.45f -> "espressione incerta"
+        sicurezza < 0.6f -> "forse ${umore.parola}"
         else -> umore.parola
     }
     return "${nome?.let { "Questo è $it" } ?: "Sconosciuto"}, circa $anni anni, $espressione"

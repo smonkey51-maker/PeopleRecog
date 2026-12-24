@@ -21,6 +21,7 @@ import it.nforcolin.peoplerecog.domain.Punto
 import it.nforcolin.peoplerecog.domain.Traccia
 import it.nforcolin.peoplerecog.domain.chiE
 import it.nforcolin.peoplerecog.domain.frase
+import it.nforcolin.peoplerecog.domain.media
 import it.nforcolin.peoplerecog.domain.similitudine
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -44,7 +45,10 @@ class Motore(context: Context) : AutoCloseable {
     )
     private val movimenti = Movimenti()
 
-    private class Inseguito(val traccia: Traccia = Traccia(), var ultimaLettura: Long = 0, var ultimaEta: Long = 0, var impronta: FloatArray? = null)
+    private class Inseguito(val traccia: Traccia = Traccia(), var ultimaLettura: Long = 0, var ultimaEta: Long = 0, var impronta: FloatArray? = null) {
+        var ultimoUmore: Long = 0
+        var umoreLento: FloatArray? = null
+    }
 
     private val inseguiti = mutableMapOf<Int, Inseguito>()
 
@@ -96,7 +100,14 @@ class Motore(context: Context) : AutoCloseable {
             null
         }
         inseguito.impronta = impronta
-        val umore = modelli.espressione(allineato, diritto(immagine, viso, 1.2f))
+        val ritaglio = diritto(immagine, viso, 1.2f)
+        // Il terzo modello è pesante: si rilegge di rado e nel frattempo vale la sua ultima risposta.
+        val lento = inseguito.umoreLento?.takeIf { tempoMs - inseguito.ultimoUmore < INTERVALLO_UMORE_MS }
+            ?: modelli.espressioneLenta(ritaglio).also {
+                inseguito.umoreLento = it
+                inseguito.ultimoUmore = tempoMs
+            }
+        val umore = media(modelli.espressioneRapida(allineato, ritaglio) + listOf(lento))
         inseguito.traccia.aggiungi(anni, umore, chiE(impronta, persone))
     }
 
@@ -165,6 +176,7 @@ class Motore(context: Context) : AutoCloseable {
     private companion object {
         const val INTERVALLO_MS = 300L
         const val INTERVALLO_ETA_MS = 2000L
+        const val INTERVALLO_UMORE_MS = 1200L
         const val LATO_MINIMO = 64
     }
 }

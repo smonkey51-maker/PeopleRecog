@@ -114,6 +114,11 @@ val scaricaModelli = tasks.register<ScaricaModelli>("scaricaModelli") {
         "$hf/GlucoseDao/face-expression-emotiefflib/resolve/c3fab53fdaa083258050431b00507d651c447658/face_expression.onnx " +
             "ffc8192eeb97fdd8137175c165abd237dff165dd0e6250ae5f7c80e3fe228bc0",
     )
+    modelli.put(
+        "umore3.onnx",
+        "$hf/Xenova/facial_emotions_image_detection/resolve/e039a363ab5d9e1b82eb08b3af90b4648cb8f696/onnx/model_quantized.onnx " +
+            "539b7b281d5fa35315c0cd0e54f2d1d5434c9bddfcf824488f355ae1dd1921c3",
+    )
 }
 
 androidComponents {

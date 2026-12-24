@@ -28,8 +28,8 @@ Dal telefono, apri le [Release](https://github.com/smonkey51-maker/PeopleRecog/r
 Misurato su foto con la risposta nota (non sul telefono):
 
 - **Età:** nella fascia 25-45 anni l'errore medio è di 5-6 anni.
-- **Espressione:** indovina circa 6 volte su 10; 85 su 100 quando il modello è molto sicuro. Per questo l'app
-  scrive "forse" o "espressione incerta" quando è indecisa.
+- **Espressione:** indovina 7-8 volte su 10, secondo la raccolta di foto; molto di più quando è sicura. Per questo
+  l'app scrive "forse" o "espressione incerta" quando è indecisa.
 
 ## Privacy
 
@@ -40,7 +40,7 @@ L'app non ha il permesso di usare la rete. Le impronte dei visi restano nella me
 | Uso | Modello | Licenza |
 |---|---|---|
 | Riconoscimento | SFace, OpenCV Zoo | Apache 2.0 |
-| Espressione | media di FER MobileFaceNet (OpenCV Zoo) ed EmotiEffLib `enet_b0` | Apache 2.0 |
+| Espressione | media di FER MobileFaceNet (OpenCV Zoo), EmotiEffLib `enet_b0` e ViT `facial_emotions` | Apache 2.0 |
 | Età | media di ViT `age-gender-prediction` e ViT `fairface_age`, pesi a 8 bit | Apache 2.0 |
 
 Visi e posa: Google ML Kit, sul dispositivo.
