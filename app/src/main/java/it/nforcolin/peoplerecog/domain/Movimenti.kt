@@ -18,7 +18,9 @@ class Movimenti(private val finestraMs: Long = 1500) {
     fun leggi(c: Corpo, tempoMs: Long): String? {
         val naso = c.naso
         val spalle = if (c.spallaA != null && c.spallaB != null) abs(c.spallaA.x - c.spallaB.x) else null
-        val alzati = listOfNotNull(c.polsoA, c.polsoB).filter { naso != null && it.y < naso.y }
+        // Una mano è alzata quando il polso sta un po' sopra le spalle.
+        val soglia = if (spalle != null) minOf(c.spallaA.y, c.spallaB.y) - spalle * 0.15f else naso?.y
+        val alzati = listOfNotNull(c.polsoA, c.polsoB).filter { soglia != null && it.y < soglia }
 
         if (alzati.size == 1) polsi.addLast(tempoMs to alzati[0].x) else polsi.clear()
         while (polsi.isNotEmpty() && tempoMs - polsi.first().first > finestraMs) polsi.removeFirst()

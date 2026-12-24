@@ -145,6 +145,6 @@ class Motore(context: Context) : AutoCloseable {
     private companion object {
         const val INTERVALLO_MS = 300L
         const val INTERVALLO_ETA_MS = 2000L
-        const val LATO_MINIMO = 80
+        const val LATO_MINIMO = 64
     }
 }
