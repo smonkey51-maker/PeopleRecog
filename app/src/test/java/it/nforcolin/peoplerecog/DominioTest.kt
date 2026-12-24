@@ -9,6 +9,8 @@ import it.nforcolin.peoplerecog.domain.Similitudine
 import it.nforcolin.peoplerecog.domain.Traccia
 import it.nforcolin.peoplerecog.domain.Umore
 import it.nforcolin.peoplerecog.domain.chiE
+import it.nforcolin.peoplerecog.domain.etaDalleFasce
+import it.nforcolin.peoplerecog.domain.fondiUmore
 import it.nforcolin.peoplerecog.domain.frase
 import it.nforcolin.peoplerecog.domain.probabilita
 import it.nforcolin.peoplerecog.domain.similitudine
@@ -46,8 +48,26 @@ class DominioTest {
         traccia.aggiungi(30f, felice, "Marco")
         traccia.aggiungi(31f, felice, "Marco")
         traccia.aggiungi(55f, triste, null)
-        assertEquals("Questo è Marco, circa 31 anni, felice", frase(traccia.nome, traccia.anni, traccia.umore))
-        assertEquals("Sconosciuto, circa 40 anni, arrabbiato", frase(null, 40, Umore.RABBIA))
+        assertEquals("Questo è Marco, circa 31 anni, felice", frase(traccia.nome, traccia.anni, traccia.umore, traccia.sicurezza))
+        assertEquals("Sconosciuto, circa 40 anni, arrabbiato", frase(null, 40, Umore.RABBIA, 0.9f))
+        assertEquals("Sconosciuto, circa 40 anni, forse triste", frase(null, 40, Umore.TRISTEZZA, 0.6f))
+        assertEquals("Sconosciuto, circa 40 anni, espressione incerta", frase(null, 40, Umore.PAURA, 0.3f))
+    }
+
+    @Test
+    fun etaDalleFasce() {
+        assertEquals(35f, etaDalleFasce(floatArrayOf(0f, 0f, 0f, 0f, 30f, 0f, 0f, 0f, 0f)), 0.01f)
+        assertEquals(30f, etaDalleFasce(floatArrayOf(0f, 0f, 0f, 30f, 30f, 0f, 0f, 0f, 0f)), 0.01f)
+    }
+
+    @Test
+    fun umoreDaDueModelli() {
+        val rabbia = floatArrayOf(20f, 0f, 0f, 0f, 0f, 0f, 0f)
+        // Il secondo dice felicità, con un po' di disprezzo che va tolto.
+        val felice = floatArrayOf(0f, 0.5f, 0f, 0f, 0.5f, 0f, 0f, 0f, 0.9f, 0.1f)
+        val p = fondiUmore(rabbia, felice)
+        assertEquals(0.5f, p[Umore.RABBIA.ordinal], 0.001f)
+        assertEquals(0.5f, p[Umore.FELICITA.ordinal], 0.001f)
     }
 
     private fun corpo(polsoA: Punto?, polsoB: Punto? = null) =

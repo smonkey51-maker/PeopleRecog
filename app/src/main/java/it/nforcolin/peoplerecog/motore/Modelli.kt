@@ -8,15 +8,19 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import it.nforcolin.peoplerecog.domain.etaDalleFasce
+import it.nforcolin.peoplerecog.domain.fondiUmore
 import java.io.File
 import java.nio.FloatBuffer
 
-/** I tre modelli ONNX: impronta del viso, espressione, età. */
+/** I modelli ONNX: impronta del viso, espressione ed età (due per ciascuna, di cui si fa la media). */
 class Modelli(context: Context) : AutoCloseable {
     private val ambiente = OrtEnvironment.getEnvironment()
     private val volto = carica(context, "volto.onnx")
     private val umore = carica(context, "umore.onnx")
+    private val umore2 = carica(context, "umore2.onnx")
     private val eta = carica(context, "eta.onnx")
+    private val etaFasce = carica(context, "eta_fasce.onnx")
 
     /** ONNX legge da file: caricare decine di MB nella memoria di Java la esaurirebbe. */
     private fun carica(context: Context, nome: String): OrtSession {
@@ -34,12 +38,21 @@ class Modelli(context: Context) : AutoCloseable {
     /** [viso] è il ritaglio allineato 112×112. */
     fun impronta(viso: Bitmap): FloatArray = esegui(volto, viso) { v, _ -> v }
 
-    /** Uscite grezze, una per espressione. */
-    fun espressione(viso: Bitmap): FloatArray = esegui(umore, viso) { v, _ -> v / 127.5f - 1f }
+    /** Probabilità delle espressioni: [allineato] 112×112 per un modello, [ritaglio] 224×224 per l'altro. */
+    fun espressione(allineato: Bitmap, ritaglio: Bitmap): FloatArray = fondiUmore(
+        esegui(umore, allineato) { v, _ -> v / 127.5f - 1f },
+        esegui(umore2, ritaglio) { v, _ -> v / 255f },
+    )
 
-    /** [ritaglio] è il viso con un po' di margine, 224×224. La prima uscita del modello è l'età. */
-    fun anni(ritaglio: Bitmap): Float =
-        esegui(eta, ritaglio) { v, canale -> (v / 255f - MEDIE[canale]) / SCARTI[canale] }[0].coerceIn(0f, 100f)
+    /**
+     * [ritaglio] è il viso raddrizzato con un po' di margine, 224×224. I due modelli sono addestrati su
+     * raccolte diverse e sbagliano in modi diversi: la media regge meglio di ciascuno sui visi nuovi.
+     */
+    fun anni(ritaglio: Bitmap): Float {
+        val numero = esegui(eta, ritaglio) { v, canale -> (v / 255f - MEDIE[canale]) / SCARTI[canale] }[0]
+        val fasce = esegui(etaFasce, ritaglio) { v, _ -> v / 127.5f - 1f }
+        return (numero.coerceIn(0f, 100f) + etaDalleFasce(fasce)) / 2f
+    }
 
     private fun esegui(sessione: OrtSession, immagine: Bitmap, scala: (valore: Float, canale: Int) -> Float): FloatArray {
         val l = immagine.width
@@ -65,7 +78,9 @@ class Modelli(context: Context) : AutoCloseable {
     override fun close() {
         volto.close()
         umore.close()
+        umore2.close()
         eta.close()
+        etaFasce.close()
     }
 
     private companion object {

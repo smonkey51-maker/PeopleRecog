@@ -23,6 +23,14 @@ Dal telefono, apri le [Release](https://github.com/smonkey51-maker/PeopleRecog/r
 - I gesti si leggono solo sulla persona più in vista.
 - Registra solo chi è d'accordo. Riconoscere le emozioni sul lavoro o a scuola è vietato nell'UE.
 
+## Quanto sono affidabili le stime
+
+Misurato su foto con la risposta nota (non sul telefono):
+
+- **Età:** nella fascia 25-45 anni l'errore medio è di 5-6 anni.
+- **Espressione:** indovina circa 6 volte su 10; 85 su 100 quando il modello è molto sicuro. Per questo l'app
+  scrive "forse" o "espressione incerta" quando è indecisa.
+
 ## Privacy
 
 L'app non ha il permesso di usare la rete. Le impronte dei visi restano nella memoria privata dell'app e non entrano nel backup.
@@ -32,7 +40,7 @@ L'app non ha il permesso di usare la rete. Le impronte dei visi restano nella me
 | Uso | Modello | Licenza |
 |---|---|---|
 | Riconoscimento | SFace, OpenCV Zoo | Apache 2.0 |
-| Espressione | FER MobileFaceNet, OpenCV Zoo | Apache 2.0 |
-| Età | ViT `age-gender-prediction`, pesi ridotti a 8 bit | Apache 2.0 |
+| Espressione | media di FER MobileFaceNet (OpenCV Zoo) ed EmotiEffLib `enet_b0` | Apache 2.0 |
+| Età | media di ViT `age-gender-prediction` e ViT `fairface_age`, pesi a 8 bit | Apache 2.0 |
 
 Visi e posa: Google ML Kit, sul dispositivo.

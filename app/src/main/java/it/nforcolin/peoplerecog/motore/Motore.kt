@@ -21,9 +21,9 @@ import it.nforcolin.peoplerecog.domain.Punto
 import it.nforcolin.peoplerecog.domain.Traccia
 import it.nforcolin.peoplerecog.domain.chiE
 import it.nforcolin.peoplerecog.domain.frase
-import it.nforcolin.peoplerecog.domain.probabilita
 import it.nforcolin.peoplerecog.domain.similitudine
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.max
 
 /** [riquadro] è in frazioni dell'immagine (0..1). [impronta] serve a registrare la persona. */
@@ -73,7 +73,7 @@ class Motore(context: Context) : AutoCloseable {
                     r.bottom.toFloat() / immagine.height,
                 ),
                 testo = if (letto) {
-                    inseguito.traccia.let { frase(it.nome, it.anni, it.umore) }
+                    inseguito.traccia.let { frase(it.nome, it.anni, it.umore, it.sicurezza) }
                 } else {
                     "Avvicinati e guarda la fotocamera"
                 },
@@ -87,20 +87,40 @@ class Motore(context: Context) : AutoCloseable {
         val allineato = allinea(immagine, viso) ?: return
         val impronta = modelli.impronta(allineato)
         // Il modello dell'età è molto più pesante degli altri: si interroga più di rado.
-        val anni = if (inseguito.impronta == null || tempoMs - inseguito.ultimaEta >= INTERVALLO_ETA_MS) {
+        // Dopo la prima lettura contano solo i visi abbastanza frontali: di lato l'età sbanda.
+        val frontale = abs(viso.headEulerAngleY) < 20 && abs(viso.headEulerAngleX) < 20
+        val anni = if (inseguito.impronta == null || (frontale && tempoMs - inseguito.ultimaEta >= INTERVALLO_ETA_MS)) {
             inseguito.ultimaEta = tempoMs
-            val r = viso.boundingBox
-            val scala = 224f / (max(r.width(), r.height()) * 1.3f)
-            val largo = Matrix().apply {
-                setScale(scala, scala)
-                postTranslate(112f - r.exactCenterX() * scala, 112f - r.exactCenterY() * scala)
-            }
-            modelli.anni(ritaglia(immagine, largo, 224))
+            modelli.anni(diritto(immagine, viso, 1.3f))
         } else {
             null
         }
         inseguito.impronta = impronta
-        inseguito.traccia.aggiungi(anni, probabilita(modelli.espressione(allineato)), chiE(impronta, persone))
+        val umore = modelli.espressione(allineato, diritto(immagine, viso, 1.2f))
+        inseguito.traccia.aggiungi(anni, umore, chiE(impronta, persone))
+    }
+
+    /** Il viso raddrizzato in un quadrato 224×224, con il [margine] chiesto attorno al riquadro. */
+    private fun diritto(immagine: Bitmap, viso: Face, margine: Float): Bitmap {
+        val r = viso.boundingBox
+        val scala = 224f / (max(r.width(), r.height()) * margine)
+        val matrice = Matrix().apply {
+            postTranslate(-r.exactCenterX(), -r.exactCenterY())
+            postRotate(inclinazione(viso))
+            postScale(scala, scala)
+            postTranslate(112f, 112f)
+        }
+        return ritaglia(immagine, matrice, 224)
+    }
+
+    /** Di quanti gradi ruotare l'immagine perché gli occhi stiano in orizzontale. */
+    private fun inclinazione(viso: Face): Float {
+        val occhi = listOfNotNull(
+            viso.getLandmark(FaceLandmark.LEFT_EYE)?.position,
+            viso.getLandmark(FaceLandmark.RIGHT_EYE)?.position,
+        ).sortedBy { it.x }
+        if (occhi.size < 2) return 0f
+        return -Math.toDegrees(atan2(occhi[1].y - occhi[0].y, occhi[1].x - occhi[0].x).toDouble()).toFloat()
     }
 
     /** Raddrizza il viso usando occhi, naso e bocca. Null se è troppo piccolo o coperto. */

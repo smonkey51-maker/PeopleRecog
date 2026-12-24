@@ -104,6 +104,16 @@ val scaricaModelli = tasks.register<ScaricaModelli>("scaricaModelli") {
         "$hf/onnx-community/age-gender-prediction-ONNX/resolve/6c138f6454d37dd55e5d4648e23e1ec23844e705/onnx/model.onnx " +
             "0c35c868ea8ffba6d5fe727c1a6b82d9da600e690342d58ca268270560e28304",
     )
+    modelli.put(
+        "eta_fasce.onnx",
+        "$hf/onnx-community/fairface_age_image_detection-ONNX/resolve/fd04cddf04982f6acc1ac76fb1a31b44c9285596/onnx/model_quantized.onnx " +
+            "42633bffee3cb91118f90cc97311270a4f94fa9f8eb7023e277ce045b2b91223",
+    )
+    modelli.put(
+        "umore2.onnx",
+        "$hf/GlucoseDao/face-expression-emotiefflib/resolve/c3fab53fdaa083258050431b00507d651c447658/face_expression.onnx " +
+            "ffc8192eeb97fdd8137175c165abd237dff165dd0e6250ae5f7c80e3fe228bc0",
+    )
 }
 
 androidComponents {
