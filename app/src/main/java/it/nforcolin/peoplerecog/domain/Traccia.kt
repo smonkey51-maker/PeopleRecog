@@ -1,13 +1,13 @@
 package it.nforcolin.peoplerecog.domain
 
 /** Ricorda le ultime letture di un volto inseguito, così nome, età e umore non saltellano. */
-class Traccia(private val memoriaEta: Int = 15, private val memoriaUmore: Int = 5, private val memoriaNomi: Int = 7) {
+class Traccia(private val memoriaEta: Int = 7, private val memoriaUmore: Int = 5, private val memoriaNomi: Int = 7) {
     private val eta = ArrayDeque<Float>()
     private val umori = ArrayDeque<FloatArray>()
     private val nomi = ArrayDeque<String?>()
 
-    fun aggiungi(anni: Float, probUmore: FloatArray, nome: String?) {
-        eta.aggiungi(anni, memoriaEta)
+    fun aggiungi(anni: Float?, probUmore: FloatArray, nome: String?) {
+        anni?.let { eta.aggiungi(it, memoriaEta) }
         umori.aggiungi(probUmore, memoriaUmore)
         nomi.aggiungi(nome, memoriaNomi)
     }

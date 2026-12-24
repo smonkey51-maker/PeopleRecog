@@ -56,6 +56,7 @@ android {
 // I modelli non stanno nel repo: si scaricano a una revisione fissa e si controlla l'impronta.
 abstract class ScaricaModelli : DefaultTask() {
     @get:Input abstract val modelli: MapProperty<String, String>
+    @get:InputFile abstract val riduttore: RegularFileProperty
     @get:OutputDirectory abstract val cartella: DirectoryProperty
 
     @TaskAction
@@ -68,12 +69,24 @@ abstract class ScaricaModelli : DefaultTask() {
             val calcolata = MessageDigest.getInstance("SHA-256").digest(file.readBytes())
                 .joinToString("") { "%02x".format(it) }
             check(calcolata == impronta) { "Impronta errata per $nome: $calcolata" }
+            if (nome == "eta.onnx") riduci(file)
         }
+    }
+
+    /** Serve python3 con i pacchetti onnx e onnxruntime. */
+    private fun riduci(file: java.io.File) {
+        val intero = java.io.File(temporaryDir, file.name)
+        file.copyTo(intero, overwrite = true)
+        val esito = ProcessBuilder("python3", riduttore.get().asFile.path, intero.path, file.path)
+            .inheritIO().start().waitFor()
+        check(esito == 0) { "Riduzione di ${file.name} fallita" }
+        intero.delete()
     }
 }
 
 val scaricaModelli = tasks.register<ScaricaModelli>("scaricaModelli") {
     val hf = "https://huggingface.co"
+    riduttore.set(rootProject.file("strumenti/riduci_eta.py"))
     modelli.put(
         "volto.onnx",
         "$hf/opencv/face_recognition_sface/resolve/3d7082438a6e4551e840c9b2bb60b71e8da4b524/face_recognition_sface_2021dec.onnx " +
@@ -87,8 +100,8 @@ val scaricaModelli = tasks.register<ScaricaModelli>("scaricaModelli") {
     )
     modelli.put(
         "eta.onnx",
-        "$hf/public-data/insightface/resolve/33c1063c49c785b7652d3fd529f86fa4f149392b/models/buffalo_l/genderage.onnx " +
-            "4fde69b1c810857b88c64a335084f1c3fe8f01246c9a191b48c7bb756d6652fb",
+        "$hf/onnx-community/age-gender-prediction-ONNX/resolve/6c138f6454d37dd55e5d4648e23e1ec23844e705/onnx/model.onnx " +
+            "0c35c868ea8ffba6d5fe727c1a6b82d9da600e690342d58ca268270560e28304",
     )
 }
 

@@ -3,6 +3,10 @@
 App Android di prova: inquadra le persone e dice chi sono, quanti anni dimostrano, che espressione hanno e se fanno un gesto
 (mano alzata, braccia alzate, saluto).
 
+## Compilare
+
+Serve `python3` con `onnx` e `onnxruntime` (riducono il modello dell'età).
+
 ## Installare
 
 Dal telefono, apri le [Release](https://github.com/smonkey51-maker/PeopleRecog/releases), scarica l'APK più recente e aprilo.
@@ -29,6 +33,6 @@ L'app non ha il permesso di usare la rete. Le impronte dei visi restano nella me
 |---|---|---|
 | Riconoscimento | SFace, OpenCV Zoo | Apache 2.0 |
 | Espressione | FER MobileFaceNet, OpenCV Zoo | Apache 2.0 |
-| Età | InsightFace `genderage` | solo ricerca non commerciale |
+| Età | ViT `age-gender-prediction`, pesi ridotti a 8 bit | Apache 2.0 |
 
 Visi e posa: Google ML Kit, sul dispositivo.

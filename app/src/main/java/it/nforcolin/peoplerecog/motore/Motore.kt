@@ -44,7 +44,7 @@ class Motore(context: Context) : AutoCloseable {
     )
     private val movimenti = Movimenti()
 
-    private class Inseguito(val traccia: Traccia = Traccia(), var ultimaLettura: Long = 0, var impronta: FloatArray? = null)
+    private class Inseguito(val traccia: Traccia = Traccia(), var ultimaLettura: Long = 0, var ultimaEta: Long = 0, var impronta: FloatArray? = null)
 
     private val inseguiti = mutableMapOf<Int, Inseguito>()
 
@@ -59,7 +59,7 @@ class Motore(context: Context) : AutoCloseable {
             val inseguito = inseguiti.getOrPut(id) { Inseguito() }
             // I modelli sono la parte lenta: per ogni volto bastano poche letture al secondo.
             if (inseguito.impronta == null || tempoMs - inseguito.ultimaLettura >= INTERVALLO_MS) {
-                leggiViso(immagine, viso, persone, inseguito)
+                leggiViso(immagine, viso, persone, inseguito, tempoMs)
                 inseguito.ultimaLettura = tempoMs
             }
             val r = viso.boundingBox
@@ -83,21 +83,24 @@ class Motore(context: Context) : AutoCloseable {
         }
     }
 
-    private fun leggiViso(immagine: Bitmap, viso: Face, persone: List<Persona>, inseguito: Inseguito) {
+    private fun leggiViso(immagine: Bitmap, viso: Face, persone: List<Persona>, inseguito: Inseguito, tempoMs: Long) {
         val allineato = allinea(immagine, viso) ?: return
         val impronta = modelli.impronta(allineato)
-        val r = viso.boundingBox
-        val scala = 96f / (max(r.width(), r.height()) * 1.5f)
-        val largo = Matrix().apply {
-            setScale(scala, scala)
-            postTranslate(48f - r.exactCenterX() * scala, 48f - r.exactCenterY() * scala)
+        // Il modello dell'età è molto più pesante degli altri: si interroga più di rado.
+        val anni = if (inseguito.impronta == null || tempoMs - inseguito.ultimaEta >= INTERVALLO_ETA_MS) {
+            inseguito.ultimaEta = tempoMs
+            val r = viso.boundingBox
+            val scala = 224f / (max(r.width(), r.height()) * 1.3f)
+            val largo = Matrix().apply {
+                setScale(scala, scala)
+                postTranslate(112f - r.exactCenterX() * scala, 112f - r.exactCenterY() * scala)
+            }
+            modelli.anni(ritaglia(immagine, largo, 224))
+        } else {
+            null
         }
         inseguito.impronta = impronta
-        inseguito.traccia.aggiungi(
-            anni = modelli.anni(ritaglia(immagine, largo, 96)),
-            probUmore = probabilita(modelli.espressione(allineato)),
-            nome = chiE(impronta, persone),
-        )
+        inseguito.traccia.aggiungi(anni, probabilita(modelli.espressione(allineato)), chiE(impronta, persone))
     }
 
     /** Raddrizza il viso usando occhi, naso e bocca. Null se è troppo piccolo o coperto. */
@@ -141,6 +144,7 @@ class Motore(context: Context) : AutoCloseable {
 
     private companion object {
         const val INTERVALLO_MS = 300L
+        const val INTERVALLO_ETA_MS = 2000L
         const val LATO_MINIMO = 80
     }
 }

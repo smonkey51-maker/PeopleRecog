@@ -38,7 +38,7 @@ class AppTest {
             assertTrue(volto.testo, volto.testo.startsWith("Sconosciuto"))
             assertTrue(volto.testo, volto.testo.endsWith("felice"))
             val anni = Regex("circa (\\d+)").find(volto.testo)!!.groupValues[1].toInt()
-            assertTrue("età $anni", anni in 25..65)
+            assertTrue("età $anni", anni in 25..55)
             assertNotNull(volto.impronta)
 
             val archivio = Archivio(app, "prova.json")

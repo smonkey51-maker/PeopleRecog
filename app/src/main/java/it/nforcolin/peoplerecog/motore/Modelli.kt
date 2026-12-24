@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import java.io.File
 import java.nio.FloatBuffer
 
 /** I tre modelli ONNX: impronta del viso, espressione, età. */
@@ -17,19 +18,30 @@ class Modelli(context: Context) : AutoCloseable {
     private val umore = carica(context, "umore.onnx")
     private val eta = carica(context, "eta.onnx")
 
-    private fun carica(context: Context, nome: String): OrtSession =
-        ambiente.createSession(context.assets.open(nome).use { it.readBytes() })
+    /** ONNX legge da file: caricare decine di MB nella memoria di Java la esaurirebbe. */
+    private fun carica(context: Context, nome: String): OrtSession {
+        val versione = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+        val file = File(context.noBackupFilesDir, "$versione-$nome")
+        if (!file.exists()) {
+            context.noBackupFilesDir.listFiles { f -> f.name.endsWith("-$nome") }?.forEach { it.delete() }
+            val provvisorio = File(file.path + ".tmp")
+            context.assets.open(nome).use { dati -> provvisorio.outputStream().use { dati.copyTo(it) } }
+            check(provvisorio.renameTo(file)) { "Non riesco a preparare $nome" }
+        }
+        return ambiente.createSession(file.path)
+    }
 
     /** [viso] è il ritaglio allineato 112×112. */
-    fun impronta(viso: Bitmap): FloatArray = esegui(volto, viso) { it }
+    fun impronta(viso: Bitmap): FloatArray = esegui(volto, viso) { v, _ -> v }
 
     /** Uscite grezze, una per espressione. */
-    fun espressione(viso: Bitmap): FloatArray = esegui(umore, viso) { it / 127.5f - 1f }
+    fun espressione(viso: Bitmap): FloatArray = esegui(umore, viso) { v, _ -> v / 127.5f - 1f }
 
-    /** [ritaglio] è il viso con margine, 96×96. Il terzo valore del modello è l'età divisa per 100. */
-    fun anni(ritaglio: Bitmap): Float = esegui(eta, ritaglio) { it }[2] * 100f
+    /** [ritaglio] è il viso con un po' di margine, 224×224. La prima uscita del modello è l'età. */
+    fun anni(ritaglio: Bitmap): Float =
+        esegui(eta, ritaglio) { v, canale -> (v / 255f - MEDIE[canale]) / SCARTI[canale] }[0].coerceIn(0f, 100f)
 
-    private fun esegui(sessione: OrtSession, immagine: Bitmap, scala: (Float) -> Float): FloatArray {
+    private fun esegui(sessione: OrtSession, immagine: Bitmap, scala: (valore: Float, canale: Int) -> Float): FloatArray {
         val l = immagine.width
         val a = immagine.height
         val pixel = IntArray(l * a)
@@ -37,9 +49,9 @@ class Modelli(context: Context) : AutoCloseable {
         val dati = FloatArray(3 * l * a)
         for (i in pixel.indices) {
             val p = pixel[i]
-            dati[i] = scala((p shr 16 and 0xFF).toFloat())
-            dati[l * a + i] = scala((p shr 8 and 0xFF).toFloat())
-            dati[2 * l * a + i] = scala((p and 0xFF).toFloat())
+            dati[i] = scala((p shr 16 and 0xFF).toFloat(), 0)
+            dati[l * a + i] = scala((p shr 8 and 0xFF).toFloat(), 1)
+            dati[2 * l * a + i] = scala((p and 0xFF).toFloat(), 2)
         }
         val forma = longArrayOf(1, 3, a.toLong(), l.toLong())
         OnnxTensor.createTensor(ambiente, FloatBuffer.wrap(dati), forma).use { ingresso ->
@@ -54,6 +66,11 @@ class Modelli(context: Context) : AutoCloseable {
         volto.close()
         umore.close()
         eta.close()
+    }
+
+    private companion object {
+        val MEDIE = floatArrayOf(0.485f, 0.456f, 0.406f)
+        val SCARTI = floatArrayOf(0.229f, 0.224f, 0.225f)
     }
 }
 
