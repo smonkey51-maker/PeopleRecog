@@ -1,3 +1,4 @@
+import java.io.File
 import java.net.URI
 import java.security.MessageDigest
 
@@ -74,8 +75,8 @@ abstract class ScaricaModelli : DefaultTask() {
     }
 
     /** Serve python3 con i pacchetti onnx e onnxruntime. */
-    private fun riduci(file: java.io.File) {
-        val intero = java.io.File(temporaryDir, file.name)
+    private fun riduci(file: File) {
+        val intero = File(temporaryDir, file.name)
         file.copyTo(intero, overwrite = true)
         val esito = ProcessBuilder("python3", riduttore.get().asFile.path, intero.path, file.path)
             .inheritIO().start().waitFor()
