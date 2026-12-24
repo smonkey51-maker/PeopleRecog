@@ -9,9 +9,14 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetectorOptions
 import it.nforcolin.peoplerecog.data.Archivio
 import it.nforcolin.peoplerecog.domain.Persona
 import it.nforcolin.peoplerecog.motore.Motore
+import it.nforcolin.peoplerecog.motore.Volto
 import it.nforcolin.peoplerecog.ui.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -31,10 +36,25 @@ class AppTest {
     private fun foto(): Bitmap =
         InstrumentationRegistry.getInstrumentation().context.assets.open("astronauta.png").use(BitmapFactory::decodeStream)
 
+    /** Il rilevatore insegue i visi da un fotogramma all'altro: gliene si danno alcuni, come dalla fotocamera. */
+    private fun Motore.guarda(immagine: Bitmap, persone: List<Persona>): Volto {
+        var volti = emptyList<Volto>()
+        for (n in 0 until 10) {
+            volti = elabora(immagine, persone, n * 100L)
+            if (volti.isNotEmpty()) return volti.single()
+        }
+        throw AssertionError("Nessun viso. Senza inseguimento: ${diagnosi(immagine)}")
+    }
+
+    private fun diagnosi(immagine: Bitmap): String = listOf(1, 2).joinToString { modo ->
+        val rilevatore = FaceDetection.getClient(FaceDetectorOptions.Builder().setPerformanceMode(modo).build())
+        "modo $modo: " + Tasks.await(rilevatore.process(InputImage.fromBitmap(immagine, 0))).size
+    }
+
     @Test
     fun registraERiconosce() {
         Motore(app).use { motore ->
-            val volto = motore.elabora(foto(), emptyList(), 0).single()
+            val volto = motore.guarda(foto(), emptyList())
             assertTrue(volto.testo, volto.testo.startsWith("Sconosciuto"))
             assertTrue(volto.testo, volto.testo.endsWith("felice"))
             val anni = Regex("circa (\\d+)").find(volto.testo)!!.groupValues[1].toInt()
@@ -48,7 +68,7 @@ class AppTest {
             val f = foto()
             val specchiata = Bitmap.createBitmap(f, 0, 0, f.width, f.height, specchio, true)
             Motore(app).use { nuovo ->
-                val poi = nuovo.elabora(specchiata, Archivio(app, "prova.json").persone, 0).single()
+                val poi = nuovo.guarda(specchiata, Archivio(app, "prova.json").persone)
                 assertTrue(poi.testo, poi.testo.startsWith("Questo è Eileen"))
             }
             archivio.cancella("Eileen")
