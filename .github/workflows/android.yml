@@ -42,6 +42,8 @@ jobs:
         if: failure()
         run: cat app/build/outputs/androidTest-results/connected/debug/*.xml || true
       - name: Release
+        # Solo da main: l'app si aggiorna da sé e installerebbe anche le prove di un ramo.
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

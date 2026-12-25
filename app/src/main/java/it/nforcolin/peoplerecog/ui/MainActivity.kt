@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(Modifier.fillMaxSize()) { ConPermesso { Schermata(archivio) } }
+                AggiornamentoAutomatico()
             }
         }
     }
