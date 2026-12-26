@@ -1,5 +1,11 @@
 package it.nforcolin.peoplerecog.ui
 
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -107,20 +113,23 @@ fun Schermata(archivio: Archivio) {
             }
         }
         Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val r = registrazione
-                if (r != null) {
-                    Text("Registro ${r.nome}: guarda la fotocamera e muovi piano la testa", color = Color.White)
-                    LinearProgressIndicator(progress = { raccolti / CAMPIONI.toFloat() })
-                    OutlinedButton(onClick = { registrazione = null }) { Text("Annulla") }
-                } else {
-                    Button(onClick = { chiediNome = true }) { Text("Aggiungi persona") }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = {
-                            volti = emptyList()
-                            frontale = !frontale
-                        }) { Text("Gira fotocamera") }
-                        OutlinedButton(onClick = { mostraPersone = true }) { Text("Persone") }
+            // Tra i tre tasti e la registrazione si passa in dissolvenza.
+            AnimatedContent(registrazione, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "comandi") { r ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (r != null) {
+                        val avanzamento by animateFloatAsState(raccolti / CAMPIONI.toFloat(), tween(PAUSA_CAMPIONI_MS.toInt()), label = "raccolta")
+                        Text("Registro ${r.nome}: guarda la fotocamera e muovi piano la testa", color = Color.White)
+                        LinearProgressIndicator(progress = { avanzamento })
+                        OutlinedButton(onClick = { registrazione = null }) { Text("Annulla") }
+                    } else {
+                        Button(onClick = { chiediNome = true }) { Text("Aggiungi persona") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedButton(onClick = {
+                                volti = emptyList()
+                                frontale = !frontale
+                            }) { Text("Gira fotocamera") }
+                            OutlinedButton(onClick = { mostraPersone = true }) { Text("Persone") }
+                        }
                     }
                 }
             }
@@ -169,7 +178,7 @@ private fun DialogoPersone(archivio: Archivio, chiudi: () -> Unit) {
             } else {
                 LazyColumn {
                     items(persone, key = { it.nome }) { p ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().animateItem(), verticalAlignment = Alignment.CenterVertically) {
                             Text(p.nome, Modifier.weight(1f))
                             TextButton(onClick = {
                                 archivio.cancella(p.nome)
