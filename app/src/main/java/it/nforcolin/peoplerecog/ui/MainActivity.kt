@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +40,8 @@ private val Colori = darkColorScheme(
 )
 
 class MainActivity : ComponentActivity() {
+    private var concesso by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -49,7 +50,7 @@ class MainActivity : ComponentActivity() {
         Sottofondo.pianifica(this)
         setContent {
             MaterialTheme(colorScheme = Colori) {
-                Surface(Modifier.fillMaxSize()) { ConPermesso { Schermata(archivio) } }
+                Surface(Modifier.fillMaxSize()) { ConPermesso(concesso) { Schermata(archivio) } }
                 AggiornamentoAutomatico()
             }
         }
@@ -57,18 +58,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Riletto a ogni ritorno: il permesso si può dare anche dalle impostazioni del telefono.
+        concesso = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         Sottofondo.chiedi(this)
     }
 }
 
 @Composable
-private fun ConPermesso(contenuto: @Composable () -> Unit) {
+private fun ConPermesso(concesso: Boolean, contenuto: @Composable () -> Unit) {
     val context = LocalContext.current
-    var concesso by remember {
-        mutableStateOf(context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    // La risposta arriva col ritorno in primo piano, che rilegge il permesso.
+    val richiesta = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) richiesta.launch(Manifest.permission.CAMERA)
     }
-    val richiesta = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concesso = it }
-    LaunchedEffect(Unit) { if (!concesso) richiesta.launch(Manifest.permission.CAMERA) }
 
     if (concesso) {
         contenuto()

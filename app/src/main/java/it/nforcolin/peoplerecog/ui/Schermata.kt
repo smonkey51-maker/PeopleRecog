@@ -9,7 +9,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -199,6 +198,8 @@ private fun DialogoNome(annulla: () -> Unit, conferma: (String) -> Unit) {
 @Composable
 private fun DialogoPersone(archivio: Archivio, chiudi: () -> Unit) {
     var persone by remember { mutableStateOf(archivio.persone) }
+    // Una registrazione cancellata non si recupera: serve un secondo tocco.
+    var daTogliere by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = chiudi,
         title = { Text("Persone registrate") },
@@ -211,9 +212,12 @@ private fun DialogoPersone(archivio: Archivio, chiudi: () -> Unit) {
                         Row(Modifier.fillMaxWidth().animateItem(), verticalAlignment = Alignment.CenterVertically) {
                             Text(p.nome, Modifier.weight(1f))
                             TextButton(onClick = {
-                                archivio.cancella(p.nome)
-                                persone = archivio.persone
-                            }) { Text("Cancella") }
+                                if (daTogliere == p.nome) {
+                                    archivio.cancella(p.nome)
+                                    persone = archivio.persone
+                                    daTogliere = null
+                                } else daTogliere = p.nome
+                            }) { Text(if (daTogliere == p.nome) "Tocca per confermare" else "Cancella") }
                         }
                     }
                 }
