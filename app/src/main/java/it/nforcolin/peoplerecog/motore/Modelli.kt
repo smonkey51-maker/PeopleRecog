@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.system.Os
 import it.nforcolin.peoplerecog.domain.probabilita
 import it.nforcolin.peoplerecog.domain.riordina
 import it.nforcolin.peoplerecog.domain.senzaDisprezzo
@@ -15,7 +16,11 @@ import java.nio.FloatBuffer
 
 /** I modelli ONNX: impronta del viso, espressione (tre, di cui si fa la media) ed età. */
 class Modelli(context: Context) : AutoCloseable {
-    private val ambiente = OrtEnvironment.getEnvironment()
+    private val ambiente = run {
+        // ONNX Runtime manda di suo statistiche d'uso a Microsoft: si spengono prima che parta. Vedi anche il manifest.
+        Os.setenv("ORT_DISABLE_TELEMETRY", "1", true)
+        OrtEnvironment.getEnvironment()
+    }
     private val volto = carica(context, "volto.onnx")
     private val umore = carica(context, "umore.onnx")
     private val umore2 = carica(context, "umore2.onnx")

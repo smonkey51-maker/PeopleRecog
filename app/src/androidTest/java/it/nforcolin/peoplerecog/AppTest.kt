@@ -1,9 +1,11 @@
 package it.nforcolin.peoplerecog
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.system.Os
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import it.nforcolin.peoplerecog.data.Archivio
 import it.nforcolin.peoplerecog.domain.Persona
+import it.nforcolin.peoplerecog.motore.Modelli
 import it.nforcolin.peoplerecog.motore.Motore
 import it.nforcolin.peoplerecog.motore.Scorta
 import it.nforcolin.peoplerecog.motore.Volto
@@ -101,6 +104,16 @@ class AppTest {
             archivio.cancella("Eileen")
             assertEquals(0, archivio.persone.size)
         }
+    }
+
+    /** Niente statistiche d'uso: né da ONNX Runtime né da ML Kit. */
+    @Test
+    fun nonInviaStatistiche() {
+        Modelli(app).close()
+        assertEquals("1", Os.getenv("ORT_DISABLE_TELEMETRY"))
+        val dentro = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PROVIDERS or PackageManager.GET_SERVICES)
+        val nomi = dentro.providers.orEmpty().map { it.name } + dentro.services.orEmpty().map { it.name }
+        assertEquals(emptyList<String>(), nomi.filter { "Telemetry" in it || "TransportBackendDiscovery" in it })
     }
 
     @Test
