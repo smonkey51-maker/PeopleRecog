@@ -78,6 +78,9 @@ class AppTest {
 
     @Test
     fun siApreEResta() {
+        // Le richieste del primo avvio (notifiche, batteria) coprirebbero l'app: qui risultano già fatte.
+        app.getSharedPreferences("sottofondo", android.content.Context.MODE_PRIVATE).edit()
+            .putBoolean("notifiche", true).putBoolean("batteria", true).commit()
         ActivityScenario.launch(MainActivity::class.java).use {
             Thread.sleep(8000) // il tempo di avviare la fotocamera e analizzare qualche fotogramma
             assertEquals(Lifecycle.State.RESUMED, it.state)
