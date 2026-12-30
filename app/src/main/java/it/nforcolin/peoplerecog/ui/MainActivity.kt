@@ -1,5 +1,6 @@
 package it.nforcolin.peoplerecog.ui
 
+import androidx.compose.ui.graphics.Color
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -30,6 +31,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import it.nforcolin.peoplerecog.data.Archivio
 
+// Fondo nero, superfici antracite e pulsanti bianchi, come nelle altre app.
+private val Colori = darkColorScheme(
+    primary = Color(0xFFF2F3F5), onPrimary = Color(0xFF101114),
+    background = Color.Black, surface = Color.Black, onSurface = Color(0xFFF2F3F5), onSurfaceVariant = Color(0xFFA8ACB6),
+    surfaceContainerHigh = Color(0xFF17181C), surfaceContainerHighest = Color(0xFF24262D),
+    secondaryContainer = Color(0xFF2B2D34), onSecondaryContainer = Color.White, outline = Color(0xFF8A8F99),
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,7 +46,7 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val archivio = Archivio(applicationContext)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = Colori) {
                 Surface(Modifier.fillMaxSize()) { ConPermesso { Schermata(archivio) } }
                 AggiornamentoAutomatico()
             }
