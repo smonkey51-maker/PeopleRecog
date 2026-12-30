@@ -39,7 +39,7 @@ jobs:
           disable-animations: true
           disk-size: 8G
           ram-size: 4096M
-          script: ./gradlew connectedProvaAndroidTest --stacktrace
+          script: ./gradlew connectedProvaAndroidTest || (adb logcat -d -b crash | tail -150; exit 1)
       - name: Dettagli delle prove fallite
         if: failure()
         run: cat app/build/outputs/androidTest-results/connected/prova/*.xml || true
