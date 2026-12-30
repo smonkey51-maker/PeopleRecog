@@ -57,8 +57,13 @@ fun Fotocamera(frontale: Boolean, archivio: Archivio, suVolti: (List<Volto>) -> 
                         ).build(),
                     )
                     .build()
+                var ultimaAnalisi = 0L
                 lettura.setAnalyzer(analisi) { fotogramma ->
                     fotogramma.use {
+                        // Al più una quindicina di letture al secondo: l'anteprima resta fluida e il telefono non scalda.
+                        val adesso = SystemClock.elapsedRealtime()
+                        if (adesso - ultimaAnalisi < 70) return@use
+                        ultimaAnalisi = adesso
                         val m = motore ?: Motore(context.applicationContext).also { nuovo -> motore = nuovo }
                         val volti = m.elabora(it.diritto(), archivio.persone, SystemClock.elapsedRealtime())
                         principale.execute { if (!chiuso) consegna(volti) }
