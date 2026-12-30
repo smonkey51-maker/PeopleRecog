@@ -1,7 +1,3 @@
-import java.io.File
-import java.net.URI
-import java.security.MessageDigest
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -39,6 +35,16 @@ android {
         release {
             signingConfig = signingConfigs.getByName("fissa")
             ndk { abiFilters += "arm64-v8a" }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        create("prova") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            ndk { abiFilters.clear(); abiFilters += "x86_64" }
+            proguardFiles("proguard-prova.pro")
+            testProguardFiles("proguard-apk-prove.pro")
         }
     }
     compileOptions {
@@ -46,62 +52,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures { compose = true }
-    androidResources { noCompress += "onnx" }
+    // Librerie native compresse: l'APK si scarica in metà tempo, e si riscarica a ogni aggiornamento.
+    packaging { jniLibs { useLegacyPackaging = true } }
+    // Le prove girano sul codice ridotto da R8, come quello pubblicato.
+    testBuildType = "prova"
     lint {
         abortOnError = true
         checkReleaseBuilds = false
         disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
-    }
-}
-
-// Il modello dell'età sta in modelli/ perché è stato convertito; gli altri si scaricano a una revisione fissa e si controlla l'impronta.
-abstract class ScaricaModelli : DefaultTask() {
-    @get:Input abstract val modelli: MapProperty<String, String>
-    @get:OutputDirectory abstract val cartella: DirectoryProperty
-
-    @TaskAction
-    fun scarica() {
-        modelli.get().forEach { (nome, origine) ->
-            val (indirizzo, impronta) = origine.split(" ")
-            val file = cartella.file(nome).get().asFile
-            file.parentFile.mkdirs()
-            URI(indirizzo).toURL().openStream().use { dati -> file.outputStream().use { dati.copyTo(it) } }
-            val calcolata = MessageDigest.getInstance("SHA-256").digest(file.readBytes())
-                .joinToString("") { "%02x".format(it) }
-            check(calcolata == impronta) { "Impronta errata per $nome: $calcolata" }
-        }
-    }
-}
-
-val scaricaModelli = tasks.register<ScaricaModelli>("scaricaModelli") {
-    val hf = "https://huggingface.co"
-    modelli.put(
-        "volto.onnx",
-        "$hf/opencv/face_recognition_sface/resolve/3d7082438a6e4551e840c9b2bb60b71e8da4b524/face_recognition_sface_2021dec.onnx " +
-            "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
-    )
-    modelli.put(
-        "umore.onnx",
-        "$hf/opencv/facial_expression_recognition/resolve/b473270576eabddaacffd08adb4bed27b3fc54e6/" +
-            "facial_expression_recognition_mobilefacenet_2022july.onnx " +
-            "4f61307602fc089ce20488a31d4e4614e3c9753a7d6c41578c854858b183e1a9",
-    )
-    modelli.put(
-        "umore2.onnx",
-        "$hf/GlucoseDao/face-expression-emotiefflib/resolve/c3fab53fdaa083258050431b00507d651c447658/face_expression.onnx " +
-            "ffc8192eeb97fdd8137175c165abd237dff165dd0e6250ae5f7c80e3fe228bc0",
-    )
-    modelli.put(
-        "umore3.onnx",
-        "$hf/Xenova/facial_emotions_image_detection/resolve/e039a363ab5d9e1b82eb08b3af90b4648cb8f696/onnx/model_quantized.onnx " +
-            "539b7b281d5fa35315c0cd0e54f2d1d5434c9bddfcf824488f355ae1dd1921c3",
-    )
-}
-
-androidComponents {
-    onVariants { variante ->
-        variante.sources.assets?.addGeneratedSourceDirectory(scaricaModelli, ScaricaModelli::cartella)
-        variante.sources.assets?.addStaticSourceDirectory(rootProject.file("modelli").path)
     }
 }
 

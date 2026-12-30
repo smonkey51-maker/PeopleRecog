@@ -27,7 +27,9 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
       - name: Compila e testa
-        run: ./gradlew lintDebug testDebugUnitTest assembleRelease --stacktrace
+        run: ./gradlew lintRelease testProvaUnitTest assembleRelease --stacktrace
+      - name: Peso dell'APK
+        run: ls -l app/build/outputs/apk/release/*.apk
       - name: Prove su emulatore
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -37,10 +39,10 @@ jobs:
           disable-animations: true
           disk-size: 8G
           ram-size: 4096M
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: ./gradlew connectedProvaAndroidTest --stacktrace
       - name: Dettagli delle prove fallite
         if: failure()
-        run: cat app/build/outputs/androidTest-results/connected/debug/*.xml || true
+        run: cat app/build/outputs/androidTest-results/connected/prova/*.xml || true
       - name: Release
         # Solo da main: l'app si aggiorna da sé e installerebbe anche le prove di un ramo.
         if: github.ref == 'refs/heads/main'

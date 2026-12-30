@@ -12,6 +12,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -26,7 +27,7 @@ import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
 /**
- * Come in SELF: ogni ora, anche ad app chiusa, cerca la build nuova e la installa da sola.
+ * Ogni ora, anche ad app chiusa ma solo con una rete non a consumo (Wi-Fi), cerca la build nuova e la installa da sola.
  * Se Android non lo permette (prima di Android 12, o manca il consenso) avvisa una volta per build.
  */
 object Sottofondo {
@@ -34,7 +35,7 @@ object Sottofondo {
 
     fun pianifica(ctx: Context) {
         val richiesta = PeriodicWorkRequestBuilder<Controllo>(1, TimeUnit.HOURS)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).build())
             .build()
         WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("aggiornamenti-in-sottofondo", ExistingPeriodicWorkPolicy.UPDATE, richiesta)
     }
@@ -115,6 +116,9 @@ object Sottofondo {
         }.isSuccess
     }
 }
+
+/** Vero sulla rete mobile e su ogni rete segnata "a consumo". */
+fun aConsumo(ctx: Context): Boolean = ctx.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
 
 /** Dopo l'installazione Android chiude l'app: questa notifica dice che è fatta e la riapre. */
 class DopoAggiornamento : BroadcastReceiver() {

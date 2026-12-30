@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
         Sottofondo.pianifica(this)
         setContent {
             MaterialTheme(colorScheme = Colori) {
-                Surface(Modifier.fillMaxSize()) { ConPermesso(concesso) { Schermata(archivio) } }
+                Surface(Modifier.fillMaxSize()) { ConPermesso(concesso) { ConModelli { Schermata(archivio) } } }
                 AggiornamentoAutomatico()
             }
         }

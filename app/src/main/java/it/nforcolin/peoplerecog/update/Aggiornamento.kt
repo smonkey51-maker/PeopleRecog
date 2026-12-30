@@ -16,7 +16,7 @@ data class Versione(val build: Long, val indirizzo: String)
 
 /**
  * Aggiornamento dall'app: cerca nell'ultima Release un APK più nuovo, lo scarica e lo passa
- * all'installatore di Android. È l'unico uso della rete: non si invia niente, si scarica e basta.
+ * all'installatore di Android. Non si invia niente, si scarica e basta.
  */
 object Aggiornamento {
     private const val ULTIMA = "https://api.github.com/repos/smonkey51-maker/PeopleRecog/releases/latest"

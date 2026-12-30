@@ -11,7 +11,6 @@ import android.graphics.Paint
 import it.nforcolin.peoplerecog.domain.probabilita
 import it.nforcolin.peoplerecog.domain.riordina
 import it.nforcolin.peoplerecog.domain.senzaDisprezzo
-import java.io.File
 import java.nio.FloatBuffer
 
 /** I modelli ONNX: impronta del viso, espressione (tre, di cui si fa la media) ed età. */
@@ -23,20 +22,7 @@ class Modelli(context: Context) : AutoCloseable {
     private val umore3 = carica(context, "umore3.onnx")
     private val eta = carica(context, "eta.onnx")
 
-    /** ONNX legge da file: caricare decine di MB nella memoria di Java la esaurirebbe. */
-    private fun carica(context: Context, nome: String): OrtSession {
-        // La copia di un modello che non si usa più occuperebbe solo spazio.
-        context.noBackupFilesDir.listFiles { f -> f.name.endsWith("-eta_fasce.onnx") }?.forEach { it.delete() }
-        val versione = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
-        val file = File(context.noBackupFilesDir, "$versione-$nome")
-        if (!file.exists()) {
-            context.noBackupFilesDir.listFiles { f -> f.name.endsWith("-$nome") }?.forEach { it.delete() }
-            val provvisorio = File(file.path + ".tmp")
-            context.assets.open(nome).use { dati -> provvisorio.outputStream().use { dati.copyTo(it) } }
-            check(provvisorio.renameTo(file)) { "Non riesco a preparare $nome" }
-        }
-        return ambiente.createSession(file.path)
-    }
+    private fun carica(context: Context, nome: String): OrtSession = ambiente.createSession(Scorta.file(context, nome).path)
 
     /** [viso] è il ritaglio allineato 112×112. */
     fun impronta(viso: Bitmap): FloatArray = esegui(volto, viso) { v, _ -> v }

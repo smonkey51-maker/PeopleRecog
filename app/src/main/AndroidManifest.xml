@@ -4,8 +4,9 @@
 
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- La rete serve solo ad aggiornare l'app: immagini e impronte dei visi non lasciano il telefono. -->
+    <!-- La rete serve solo a scaricare i modelli e ad aggiornare l'app: immagini e impronte dei visi non lasciano il telefono. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 

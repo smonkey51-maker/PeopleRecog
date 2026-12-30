@@ -5,7 +5,7 @@ App Android di prova: inquadra le persone e dice chi sono, quanti anni dimostran
 
 ## Installare
 
-Dal telefono, apri le [Release](https://github.com/smonkey51-maker/PeopleRecog/releases), scarica l'APK più recente e aprilo.
+Dal telefono, apri le [Release](https://github.com/smonkey51-maker/PeopleRecog/releases), scarica l'APK più recente e aprilo. Al primo avvio serve la rete, meglio il Wi-Fi: l'app scarica i modelli, una volta sola.
 
 ## Usare
 
@@ -29,9 +29,11 @@ Misurato su foto con la risposta nota (non sul telefono):
 
 ## Privacy
 
-L'app usa la rete solo per scaricare i propri aggiornamenti dalle Release di GitHub; l'invio delle statistiche di ML Kit è disattivato. Le impronte dei visi restano nella memoria privata dell'app e non entrano nel backup.
+L'app usa la rete solo per scaricare i modelli (da Hugging Face e GitHub, una volta) e i propri aggiornamenti dalle Release di GitHub; l'invio delle statistiche di ML Kit è disattivato. Le impronte dei visi restano nella memoria privata dell'app e non entrano nel backup.
 
-## Modelli (quello dell'età è in `modelli/`, gli altri si scaricano compilando)
+## Modelli
+
+Non stanno nell'APK: l'app li scarica al primo avvio (205 MB) e ne controlla l'impronta (`motore/Scorta.kt`). Quello dell'età è in `modelli/`, a un commit fisso: non va tolto.
 
 | Uso | Modello | Licenza |
 |---|---|---|

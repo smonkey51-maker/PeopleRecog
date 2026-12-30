@@ -21,12 +21,13 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import it.nforcolin.peoplerecog.update.Aggiornamento
 import it.nforcolin.peoplerecog.update.Versione
+import it.nforcolin.peoplerecog.update.aConsumo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * All'apertura, se c'è una build nuova la scarica e la installa da sola, dicendolo. Ci prova una volta
+ * All'apertura, se c'è una build nuova la scarica e la installa da sola, dicendolo; sulla rete mobile prima chiede. Ci prova una volta
  * per build: se l'installazione viene annullata, poi propone il tasto invece di insistere.
  */
 @Composable
@@ -69,7 +70,7 @@ fun AggiornamentoAutomatico() {
     }
 
     LaunchedEffect(versione, consentito) {
-        if (consentito && memoria.getLong("tentata", 0) < versione.build) avvia()
+        if (consentito && !aConsumo(contesto) && memoria.getLong("tentata", 0) < versione.build) avvia()
     }
 
     if (chiuso) return
@@ -82,6 +83,7 @@ fun AggiornamentoAutomatico() {
                     inCorso -> "Scarico e installo la build ${versione.build}. L’app si chiuderà da sola: la riapri dall’icona."
                     fallito -> "Aggiornamento non riuscito: controlla la connessione."
                     !consentito -> "Per aggiornarsi da sola, PeopleRecog ha bisogno del permesso di installare app. Si dà una volta sola."
+                    aConsumo(contesto) -> "La build ${versione.build} è disponibile. Sei sulla rete mobile: aggiorna ora o aspetta il Wi-Fi."
                     else -> "La build ${versione.build} è pronta da installare."
                 },
             )

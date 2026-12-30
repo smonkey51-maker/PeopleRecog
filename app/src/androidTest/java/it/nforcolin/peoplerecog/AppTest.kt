@@ -9,21 +9,23 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
-import com.google.android.gms.tasks.Tasks
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.face.FaceDetection
-import com.google.mlkit.vision.face.FaceDetectorOptions
 import it.nforcolin.peoplerecog.data.Archivio
 import it.nforcolin.peoplerecog.domain.Persona
 import it.nforcolin.peoplerecog.motore.Motore
+import it.nforcolin.peoplerecog.motore.Scorta
 import it.nforcolin.peoplerecog.motore.Volto
 import it.nforcolin.peoplerecog.ui.MainActivity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.io.RandomAccessFile
+import java.net.URL
 
 @RunWith(AndroidJUnit4::class)
 class AppTest {
@@ -43,12 +45,37 @@ class AppTest {
             volti = elabora(immagine, persone, n * 100L)
             if (volti.isNotEmpty()) return volti.single()
         }
-        throw AssertionError("Nessun viso. Senza inseguimento: ${diagnosi(immagine)}")
+        throw AssertionError("Nessun viso")
     }
 
-    private fun diagnosi(immagine: Bitmap): String = listOf(1, 2).joinToString { modo ->
-        val rilevatore = FaceDetection.getClient(FaceDetectorOptions.Builder().setPerformanceMode(modo).build())
-        "modo $modo: " + Tasks.await(rilevatore.process(InputImage.fromBitmap(immagine, 0))).size
+    /** Li scarica davvero, dagli stessi indirizzi del telefono. */
+    @Before
+    fun modelli() = Scorta.scarica(app) { }
+
+    /** Chi aggiorna da una versione con i modelli nell'APK ha già le copie: si tengono, e il resto si butta. */
+    @Test
+    fun leCopieBuoneSiTengono() {
+        val m = Scorta.MODELLI.first { it.nome == "umore.onnx" }
+        val buono = Scorta.file(app, m)
+        val vecchio = File(app.noBackupFilesDir, "1767100000000-umore.onnx")
+        val inutile = File(app.noBackupFilesDir, "1767100000000-eta_fasce.onnx").apply { writeText("x") }
+        assertTrue(buono.renameTo(vecchio))
+        assertEquals(m.byte, Scorta.mancano(app))
+        Scorta.adotta(app)
+        assertTrue(Scorta.pronta(app))
+        assertFalse(vecchio.exists() || inutile.exists())
+
+        // Una copia rovinata non passa, anche se la misura è giusta.
+        buono.renameTo(vecchio)
+        RandomAccessFile(vecchio, "rw").use { it.seek(1000); it.writeInt(42) }
+        Scorta.adotta(app)
+        assertFalse(buono.exists() || vecchio.exists())
+
+        // Un download a metà riprende e arriva intero.
+        File(buono.path + ".tmp").writeBytes(URL(m.indirizzo).openStream().use { it.readNBytes(1_000_000) })
+        assertEquals(m.byte - 1_000_000, Scorta.mancano(app))
+        Scorta.scarica(app) { }
+        assertTrue(Scorta.pronta(app))
     }
 
     @Test
