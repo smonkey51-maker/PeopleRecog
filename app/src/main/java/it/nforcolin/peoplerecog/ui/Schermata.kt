@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -42,6 +41,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +49,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.border
 import it.nforcolin.peoplerecog.data.Archivio
 import it.nforcolin.peoplerecog.domain.Persona
 import it.nforcolin.peoplerecog.motore.Volto
@@ -96,7 +95,6 @@ fun Schermata(archivio: Archivio) {
                     .background(Color(0x99000000), CircleShape).padding(horizontal = 16.dp, vertical = 6.dp),
             )
             val larghezza = maxWidth
-            val altezza = maxHeight
             volti.forEach { v ->
                 // La fotocamera frontale è specchiata nell'anteprima.
                 val sinistra = if (frontale) 1f - v.riquadro.right else v.riquadro.left
@@ -113,10 +111,18 @@ fun Schermata(archivio: Archivio) {
                     text = listOfNotNull(v.testo, v.movimento).joinToString("\n"),
                     color = Color.White,
                     modifier = Modifier
-                        .offset(
-                            x = larghezza * sinistra.coerceIn(0f, 0.45f),
-                            y = altezza * v.riquadro.bottom.coerceIn(0f, 0.88f) + 4.dp,
-                        )
+                        // Sotto il viso, ma sempre tutta dentro l'immagine.
+                        .layout { misurabile, spazio ->
+                            val p = misurabile.measure(spazio.copy(minWidth = 0, minHeight = 0))
+                            layout(spazio.maxWidth, spazio.maxHeight) {
+                                val x = (sinistra * spazio.maxWidth).toInt()
+                                val y = (v.riquadro.bottom * spazio.maxHeight).toInt() + 4.dp.roundToPx()
+                                p.place(
+                                    x.coerceIn(0, (spazio.maxWidth - p.width).coerceAtLeast(0)),
+                                    y.coerceIn(0, (spazio.maxHeight - p.height).coerceAtLeast(0)),
+                                )
+                            }
+                        }
                         .widthIn(max = larghezza * 0.55f)
                         .background(Color(0xCC000000), RoundedCornerShape(8.dp))
                         .padding(8.dp),
@@ -127,7 +133,6 @@ fun Schermata(archivio: Archivio) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
         ) {
-            if (volti.isNotEmpty() && registrazione == null) InQuadratura(volti)
             // Tra i tre tasti e la registrazione si passa in dissolvenza.
             AnimatedContent(registrazione, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "comandi") { r ->
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -162,20 +167,6 @@ fun Schermata(archivio: Archivio) {
         )
     }
     if (mostraPersone) DialogoPersone(archivio) { mostraPersone = false }
-}
-
-/** Chi è nel riquadro adesso: una riga per viso. */
-@Composable
-private fun InQuadratura(volti: List<Volto>) {
-    val forma = RoundedCornerShape(28.dp)
-    Column(
-        Modifier.fillMaxWidth().background(Color(0xFF141519), forma)
-            .border(1.dp, Color.White.copy(alpha = 0.12f), forma).padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text("In inquadratura", color = Color(0xFFA8ACB6), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        volti.take(2).forEach { Text(it.testo, color = Color.White, maxLines = 2) }
-    }
 }
 
 @Composable
