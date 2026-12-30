@@ -44,6 +44,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.border
 import it.nforcolin.peoplerecog.data.Archivio
 import it.nforcolin.peoplerecog.domain.Persona
 import it.nforcolin.peoplerecog.motore.Volto
@@ -84,6 +91,11 @@ fun Schermata(archivio: Archivio) {
     Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(3f / 4f)) {
             Fotocamera(frontale, archivio, ::ricevi, Modifier.fillMaxSize())
+            Text(
+                "PeopleRecog", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp)
+                    .background(Color(0x99000000), CircleShape).padding(horizontal = 16.dp, vertical = 6.dp),
+            )
             val larghezza = maxWidth
             val altezza = maxHeight
             volti.forEach { v ->
@@ -112,23 +124,27 @@ fun Schermata(archivio: Archivio) {
                 )
             }
         }
-        Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+        ) {
+            if (volti.isNotEmpty() && registrazione == null) InQuadratura(volti)
             // Tra i tre tasti e la registrazione si passa in dissolvenza.
             AnimatedContent(registrazione, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "comandi") { r ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (r != null) {
                         val avanzamento by animateFloatAsState(raccolti / CAMPIONI.toFloat(), tween(PAUSA_CAMPIONI_MS.toInt()), label = "raccolta")
                         Text("Registro ${r.nome}: guarda la fotocamera e muovi piano la testa", color = Color.White)
                         LinearProgressIndicator(progress = { avanzamento })
                         OutlinedButton(onClick = { registrazione = null }) { Text("Annulla") }
                     } else {
-                        Button(onClick = { chiediNome = true }) { Text("Aggiungi persona") }
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(onClick = { chiediNome = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Aggiungi persona") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedButton(onClick = {
                                 volti = emptyList()
                                 frontale = !frontale
-                            }) { Text("Gira fotocamera") }
-                            OutlinedButton(onClick = { mostraPersone = true }) { Text("Persone") }
+                            }, Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Gira fotocamera") }
+                            OutlinedButton(onClick = { mostraPersone = true }, Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Persone") }
                         }
                     }
                 }
@@ -147,6 +163,20 @@ fun Schermata(archivio: Archivio) {
         )
     }
     if (mostraPersone) DialogoPersone(archivio) { mostraPersone = false }
+}
+
+/** Chi è nel riquadro adesso: una riga per viso. */
+@Composable
+private fun InQuadratura(volti: List<Volto>) {
+    val forma = RoundedCornerShape(28.dp)
+    Column(
+        Modifier.fillMaxWidth().background(Color(0xFF141519), forma)
+            .border(1.dp, Color.White.copy(alpha = 0.12f), forma).padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("In inquadratura", color = Color(0xFFA8ACB6), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        volti.take(2).forEach { Text(it.testo, color = Color.White, maxLines = 2) }
+    }
 }
 
 @Composable
