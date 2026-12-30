@@ -83,7 +83,11 @@ class EsitoInstallazione : BroadcastReceiver() {
                     @Suppress("DEPRECATION")
                     intent.getParcelableExtra(Intent.EXTRA_INTENT)
                 }
-                conferma?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                conferma?.let {
+                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    // Da chiusa l'app non può aprire finestre.
+                    if (Sottofondo.inPrimoPiano()) context.startActivity(it) else Sottofondo.chiediConferma(context, it)
+                }
             }
             PackageInstaller.STATUS_SUCCESS -> Unit
             else -> Toast.makeText(context, "Aggiornamento non riuscito", Toast.LENGTH_LONG).show()

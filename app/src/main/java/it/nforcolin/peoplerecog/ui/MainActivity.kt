@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import it.nforcolin.peoplerecog.data.Archivio
+import it.nforcolin.peoplerecog.update.Sottofondo
 
 // Fondo nero, superfici antracite e pulsanti bianchi, come nelle altre app.
 private val Colori = darkColorScheme(
@@ -45,12 +46,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val archivio = Archivio(applicationContext)
+        Sottofondo.pianifica(this)
         setContent {
             MaterialTheme(colorScheme = Colori) {
                 Surface(Modifier.fillMaxSize()) { ConPermesso { Schermata(archivio) } }
                 AggiornamentoAutomatico()
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Sottofondo.chiedi(this)
     }
 }
 
