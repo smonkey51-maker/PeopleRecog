@@ -1,5 +1,10 @@
 package it.nforcolin.peoplerecog.ui
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
@@ -138,17 +143,18 @@ fun Schermata(archivio: Archivio) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (r != null) {
                         val avanzamento by animateFloatAsState(raccolti / CAMPIONI.toFloat(), tween(PAUSA_CAMPIONI_MS.toInt()), label = "raccolta")
-                        Text("Registro ${r.nome}: guarda la fotocamera e muovi piano la testa", color = Color.White)
+                        Text("Registro ${r.nome}: guarda la fotocamera e muovi piano la testa", color = Color.White, textAlign = TextAlign.Center)
                         LinearProgressIndicator(progress = { avanzamento })
                         OutlinedButton(onClick = { registrazione = null }) { Text("Annulla") }
                     } else {
                         Button(onClick = { chiediNome = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Aggiungi persona") }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        // Alti uguali anche quando un nome va a capo.
+                        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedButton(onClick = {
                                 volti = emptyList()
                                 frontale = !frontale
-                            }, Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Gira fotocamera") }
-                            OutlinedButton(onClick = { mostraPersone = true }, Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Persone") }
+                            }, Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Gira fotocamera", textAlign = TextAlign.Center) }
+                            OutlinedButton(onClick = { mostraPersone = true }, Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Persone") }
                         }
                     }
                 }
