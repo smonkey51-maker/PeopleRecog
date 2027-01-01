@@ -31,7 +31,7 @@ import kotlin.math.atan2
 import kotlin.math.max
 
 /** [riquadro] è in frazioni dell'immagine (0..1). [impronta] serve a registrare la persona. */
-data class Volto(val id: Int, val riquadro: RectF, val testo: String, val movimento: String?, val impronta: FloatArray?)
+data class Volto(val id: Int, val riquadro: RectF, val testo: String, val movimento: String?, val impronta: FloatArray?, val riconosciuto: Boolean = false)
 
 /** Dall'immagine ai volti descritti. Si usa da un solo thread, mai da quello principale. */
 class Motore(context: Context) : AutoCloseable {
@@ -86,6 +86,7 @@ class Motore(context: Context) : AutoCloseable {
                 },
                 movimento = movimento?.takeIf { naso != null && r.contains(naso.x.toInt(), naso.y.toInt()) },
                 impronta = inseguito.impronta?.takeIf { abs(viso.headEulerAngleY) < 30 },
+                riconosciuto = letto && inseguito.traccia.nome != null,
             )
         }
     }

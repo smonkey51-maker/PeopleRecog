@@ -45,6 +45,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
@@ -99,6 +101,9 @@ fun Schermata(archivio: Archivio) {
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp)
                     .background(Color(0x99000000), CircleShape).padding(horizontal = 16.dp, vertical = 6.dp),
             )
+            // I bordi dell'immagine si accendono quando in scena c'è una persona registrata.
+            val luce by animateFloatAsState(if (volti.any { it.riconosciuto }) 1f else 0f, tween(if (volti.any { it.riconosciuto }) 400 else 250), label = "luce")
+            Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = luce }.bordiAccesi(Color(0xFF3DDC97), RoundedCornerShape(0.dp)))
             val larghezza = maxWidth
             volti.forEach { v ->
                 // La fotocamera frontale è specchiata nell'anteprima.

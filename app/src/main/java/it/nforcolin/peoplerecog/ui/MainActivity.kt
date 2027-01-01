@@ -1,5 +1,6 @@
 package it.nforcolin.peoplerecog.ui
 
+import it.nforcolin.peoplerecog.update.AggiornaDaSola
 import androidx.compose.ui.graphics.Color
 import android.Manifest
 import android.content.pm.PackageManager
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AggiornaDaSola.avvia(this)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val archivio = Archivio(applicationContext)

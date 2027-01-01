@@ -44,7 +44,8 @@ object Aggiornamento {
             .maxByOrNull { it.build }
     }
 
-    fun scaricaEInstalla(contesto: Context, versione: Versione) {
+    /** Falso se in sottofondo l'app è stata riaperta nel frattempo: non si installa niente. */
+    fun scaricaEInstalla(contesto: Context, versione: Versione, sottofondo: Boolean = false): Boolean {
         val c = apri(versione.indirizzo)
         val installatore = contesto.packageManager.packageInstaller
         val parametri = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
@@ -59,8 +60,12 @@ object Aggiornamento {
                     c.inputStream.use { it.copyTo(uscita) }
                     sessione.fsync(uscita)
                 }
+                if (sottofondo && !AggiornaDaSola.ferma(contesto)) {
+                    sessione.abandon()
+                    return false
+                }
                 val esito = PendingIntent.getBroadcast(
-                    contesto, id, Intent(contesto, EsitoInstallazione::class.java),
+                    contesto, id, Intent(contesto, EsitoInstallazione::class.java).putExtra(AggiornaDaSola.SOTTOFONDO, sottofondo),
                     PendingIntent.FLAG_UPDATE_CURRENT or
                         if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0,
                 )
@@ -70,12 +75,14 @@ object Aggiornamento {
             installatore.abandonSession(id)
             throw e
         }
+        return true
     }
 }
 
 /** Riceve l'esito: chiede la conferma quando serve, o avvisa dell'errore. */
 class EsitoInstallazione : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (AggiornaDaSola.gestisce(context, intent)) return
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val conferma = if (Build.VERSION.SDK_INT >= 33) {
