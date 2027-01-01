@@ -2,7 +2,7 @@ name: Diagnosi avvio
 on:
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/diagnosi.yml']
+    paths: ['.github/workflows/diagnosi.yml', '.github/workflows/avvio.sh']
 jobs:
   avvio:
     runs-on: ubuntu-latest
@@ -18,7 +18,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - run: for b in 28 30; do curl -sSLo $b.apk https://github.com/${{ github.repository }}/releases/download/build-$b/PeopleRecog-$b.apk; done
+      - run: for b in 30 31; do curl -sSLo $b.apk https://github.com/${{ github.repository }}/releases/download/build-$b/PeopleRecog-$b.apk; done
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

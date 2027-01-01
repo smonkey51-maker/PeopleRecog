@@ -10,5 +10,6 @@ apri(){ # nome, secondi
  adb logcat -d | grep -E 'Force finishing|has died|FATAL|lowmemory|Fatal signal' | head -5
 }
 mkdir -p foto
-for b in 28 30; do adb uninstall $P >/dev/null 2>&1; adb install -g $b.apk; apri pulita-$b 60; done
-adb uninstall $P >/dev/null; adb install -g 28.apk; apri prima-28 15; adb shell am force-stop $P; adb install -r -g 30.apk; apri aggiornata-30 45
+adb install -g 30.apk; apri pulita-30 20
+adb install -r -g 31.apk; apri sopra-31 60
+adb uninstall $P >/dev/null; adb install -g 31.apk; apri pulita-31 40
