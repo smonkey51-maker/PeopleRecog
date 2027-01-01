@@ -29,7 +29,7 @@ Misurato su foto con la risposta nota (non sul telefono):
 
 ## Privacy
 
-L'app usa la rete solo per scaricare i modelli (da Hugging Face e GitHub, una volta) e i propri aggiornamenti dalle Release di GitHub; l'invio delle statistiche di ML Kit e di ONNX Runtime è disattivato. Le impronte dei visi restano nella memoria privata dell'app e non entrano nel backup.
+L'app usa la rete solo per scaricare i modelli (da Hugging Face e GitHub, una volta) e i propri aggiornamenti dalle Release di GitHub; l'invio delle statistiche di ML Kit e di ONNX Runtime è disattivato. Le impronte dei visi restano nella memoria privata dell'app e non entrano nel backup. Ogni sei ore, col Wi-Fi, il controllo gira anche ad app chiusa: se l'app è ferma da mezz'ora e può installare app, la versione nuova si installa da sola.
 
 ## Modelli
 
