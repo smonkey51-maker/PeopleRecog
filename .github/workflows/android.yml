@@ -28,6 +28,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Compila e testa
         run: ./gradlew lintRelease testProvaUnitTest assembleRelease --stacktrace
+      - name: L'APK pubblicato si avvia
+        # WorkManager parte con l'app e crea il suo database per riflessione: senza costruttore l'app si chiude subito.
+        # Le prove su emulatore usano una variante con altre regole di R8 e non se ne accorgono.
+        run: |
+          mkdir dex && unzip -q app/build/outputs/apk/release/*.apk 'classes*.dex' -d dex
+          for d in dex/*.dex; do "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/dexdump" "$d"; done > dex/tutto.txt
+          grep -A1 'in Landroidx/work/impl/WorkDatabase_Impl;' dex/tutto.txt | grep -c "'<init>'"
       - name: Peso dell'APK
         run: ls -l app/build/outputs/apk/release/*.apk
       - name: Prove su emulatore
