@@ -46,7 +46,13 @@ jobs:
           disable-animations: true
           disk-size: 8G
           ram-size: 4096M
-          script: ./gradlew connectedProvaAndroidTest || (adb logcat -d -b crash | tail -150; exit 1)
+          script: |
+            ./gradlew connectedProvaAndroidTest || (adb logcat -d -b crash | tail -150; exit 1)
+            bash .github/workflows/foto.sh || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: foto
+          path: foto
       - name: Dettagli delle prove fallite
         if: failure()
         run: cat app/build/outputs/androidTest-results/connected/prova/*.xml || true
