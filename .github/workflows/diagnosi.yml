@@ -1,0 +1,26 @@
+name: Diagnosi avvio
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/diagnosi.yml']
+jobs:
+  avvio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: for b in 28 30; do curl -sSLo $b.apk https://github.com/${{ github.repository }}/releases/download/build-$b/PeopleRecog-$b.apk; done
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disk-size: 8G
+          ram-size: 4096M
+          script: |
+            adb shell getprop ro.product.cpu.abilist
+            for b in 28 30; do adb logcat -b all -c; adb install -r -g $b.apk; adb shell am start -W -n it.nforcolin.peoplerecog/.ui.MainActivity; sleep 15; echo "BUILD $b pid=$(adb shell pidof it.nforcolin.peoplerecog)"; adb logcat -d -b crash | tail -60; done
