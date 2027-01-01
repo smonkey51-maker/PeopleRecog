@@ -1,5 +1,7 @@
 package it.nforcolin.peoplerecog.ui
 
+import android.content.Context
+import android.net.ConnectivityManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import it.nforcolin.peoplerecog.motore.Scorta
-import it.nforcolin.peoplerecog.update.aConsumo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -98,3 +99,6 @@ fun ConModelli(contenuto: @Composable () -> Unit) {
         }
     }
 }
+
+/** Vero sulla rete mobile e su ogni rete segnata "a consumo". */
+private fun aConsumo(ctx: Context): Boolean = ctx.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered

@@ -1,5 +1,6 @@
 package it.nforcolin.peoplerecog.update
 
+import it.nforcolin.peoplerecog.ui.Rifiuti
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -85,12 +86,14 @@ class EsitoInstallazione : BroadcastReceiver() {
                 }
                 conferma?.let {
                     it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    // Da chiusa l'app non può aprire finestre.
-                    if (Sottofondo.inPrimoPiano()) context.startActivity(it) else Sottofondo.chiediConferma(context, it)
+                    context.startActivity(it)
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> Unit
-            else -> Toast.makeText(context, "Aggiornamento non riuscito", Toast.LENGTH_LONG).show()
+            else -> {
+                Rifiuti.volte++
+                Toast.makeText(context, "Aggiornamento non riuscito", Toast.LENGTH_LONG).show()
+            }
         }
     }
 }

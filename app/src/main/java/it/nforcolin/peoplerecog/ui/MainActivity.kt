@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import it.nforcolin.peoplerecog.data.Archivio
-import it.nforcolin.peoplerecog.update.Sottofondo
 
 // Fondo nero, superfici antracite e pulsanti bianchi, come nelle altre app.
 private val Colori = darkColorScheme(
@@ -47,11 +46,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val archivio = Archivio(applicationContext)
-        Sottofondo.pianifica(this)
         setContent {
             MaterialTheme(colorScheme = Colori) {
                 Surface(Modifier.fillMaxSize()) { ConPermesso(concesso) { ConModelli { Schermata(archivio) } } }
-                AggiornamentoAutomatico()
+                AggiornamentoAllAvvio()
             }
         }
     }
@@ -60,7 +58,6 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Riletto a ogni ritorno: il permesso si può dare anche dalle impostazioni del telefono.
         concesso = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-        Sottofondo.chiedi(this)
     }
 }
 

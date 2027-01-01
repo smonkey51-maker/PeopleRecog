@@ -1,104 +1,94 @@
 package it.nforcolin.peoplerecog.ui
 
+import it.nforcolin.peoplerecog.update.Aggiornamento
+import it.nforcolin.peoplerecog.update.Versione
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import it.nforcolin.peoplerecog.update.Aggiornamento
-import it.nforcolin.peoplerecog.update.Versione
-import it.nforcolin.peoplerecog.update.aConsumo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.net.UnknownHostException
+
+private const val RIPROVA = "Qualcosa è andato storto. Riprova."
+
+/** Quante volte Android non ha installato (o si è annullato): la finestra smette di aspettare. */
+internal object Rifiuti {
+    var volte by mutableIntStateOf(0)
+}
+
+/** Cosa dire quando la ricerca o lo scaricamento non riescono. */
+internal fun spiega(e: Throwable): String = when (e) {
+    is UnknownHostException -> "Manca la connessione."
+    else -> RIPROVA
+}
 
 /**
- * All'apertura, se c'è una build nuova la scarica e la installa da sola, dicendolo; sulla rete mobile prima chiede. Ci prova una volta
- * per build: se l'installazione viene annullata, poi propone il tasto invece di insistere.
+ * La finestra «C’è una versione nuova», uguale in tutte le app: si sceglie «Aggiorna» e resta solo la
+ * barra, finché Android installa. `installa` scarica e consegna l'APK; gira fuori dal thread principale.
  */
 @Composable
-fun AggiornamentoAutomatico() {
-    val contesto = LocalContext.current
+fun PropostaAggiornamento(build: Long, onChiudi: () -> Unit, installa: (Context) -> Unit) {
+    val ctx = LocalContext.current
     val ambito = rememberCoroutineScope()
-    val memoria = remember { contesto.getSharedPreferences("auto_aggiornamento", Context.MODE_PRIVATE) }
-    var nuova by remember { mutableStateOf<Versione?>(null) }
-    var consentito by remember { mutableStateOf(contesto.packageManager.canRequestPackageInstalls()) }
     var inCorso by remember { mutableStateOf(false) }
-    var fallito by remember { mutableStateOf(false) }
-    var chiuso by remember { mutableStateOf(false) }
-    // Si torna dalle Impostazioni di Android con il permesso appena dato.
-    val ciclo = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(ciclo) {
-        val osservatore = LifecycleEventObserver { _, evento ->
-            if (evento == Lifecycle.Event.ON_RESUME) consentito = contesto.packageManager.canRequestPackageInstalls()
-        }
-        ciclo.addObserver(osservatore)
-        onDispose { ciclo.removeObserver(osservatore) }
-    }
-    LaunchedEffect(Unit) {
-        nuova = withContext(Dispatchers.IO) {
-            runCatching { Aggiornamento.cerca(Aggiornamento.installata(contesto)) }.getOrNull()
+    var errore by remember { mutableStateOf<String?>(null) }
+    val prima = remember { Rifiuti.volte }
+    LaunchedEffect(Rifiuti.volte) {
+        if (Rifiuti.volte > prima) {
+            inCorso = false
+            errore = RIPROVA
         }
     }
-    val versione = nuova ?: return
-
-    fun avvia() {
-        if (inCorso) return
-        inCorso = true
-        fallito = false
-        chiuso = false
-        ambito.launch {
-            val applicazione = contesto.applicationContext
-            withContext(Dispatchers.IO) { runCatching { Aggiornamento.scaricaEInstalla(applicazione, versione) } }
-                .onSuccess { memoria.edit().putLong("tentata", versione.build).apply() }
-                .onFailure { fallito = true; inCorso = false }
-        }
-    }
-
-    LaunchedEffect(versione, consentito) {
-        if (consentito && !aConsumo(contesto) && memoria.getLong("tentata", 0) < versione.build) avvia()
-    }
-
-    if (chiuso) return
     AlertDialog(
-        onDismissRequest = { if (!inCorso) chiuso = true },
-        title = { Text(if (inCorso) "Sto aggiornando PeopleRecog" else "Nuova versione di PeopleRecog") },
+        onDismissRequest = { if (!inCorso) onChiudi() },
+        title = { Text("C’è una versione nuova") },
         text = {
-            Text(
-                when {
-                    inCorso -> "Scarico e installo la build ${versione.build}. L’app si chiuderà da sola: la riapri dall’icona."
-                    fallito -> "Aggiornamento non riuscito: controlla la connessione."
-                    !consentito -> "Per aggiornarsi da sola, PeopleRecog ha bisogno del permesso di installare app. Si dà una volta sola."
-                    aConsumo(contesto) -> "La build ${versione.build} è disponibile. Sei sulla rete mobile: aggiorna ora o aspetta il Wi-Fi."
-                    else -> "La build ${versione.build} è pronta da installare."
-                },
-            )
+            if (inCorso) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else Text(errore ?: "La build $build si installa da sola. L’app si chiude: poi riaprila.")
         },
         confirmButton = {
             if (!inCorso) TextButton({
-                if (consentito) {
-                    avvia()
+                if (!ctx.packageManager.canRequestPackageInstalls()) {
+                    errore = "Prima consenti a PeopleRecog di installare app, poi torna qui."
+                    ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}")))
                 } else {
-                    contesto.startActivity(
-                        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${contesto.packageName}")),
-                    )
+                    inCorso = true
+                    errore = null
+                    ambito.launch {
+                        withContext(Dispatchers.IO) { runCatching { installa(ctx.applicationContext) } }
+                            .onFailure { errore = spiega(it); inCorso = false }
+                    }
                 }
-            }) { Text(if (consentito) "Aggiorna ora" else "Consenti") }
+            }) { Text("Aggiorna") }
         },
-        dismissButton = { TextButton({ chiuso = true }) { Text(if (inCorso) "Nascondi" else "Più tardi") } },
+        dismissButton = { if (!inCorso) TextButton(onChiudi) { Text("Più tardi") } },
     )
+}
+
+/** All'apertura cerca una build nuova e la propone. Senza rete non disturba. */
+@Composable
+fun AggiornamentoAllAvvio() {
+    val ctx = LocalContext.current
+    var nuova by remember { mutableStateOf<Versione?>(null) }
+    LaunchedEffect(Unit) {
+        nuova = withContext(Dispatchers.IO) { runCatching { Aggiornamento.cerca(Aggiornamento.installata(ctx)) }.getOrNull() }
+    }
+    nuova?.let { n -> PropostaAggiornamento(n.build, { nuova = null }) { Aggiornamento.scaricaEInstalla(it, n) } }
 }
