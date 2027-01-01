@@ -35,7 +35,8 @@ object AggiornaDaSola {
 
     /** Da chiamare all'avvio dell'attività: mette in programma il controllo e segue quando l'app è in uso. */
     fun avvia(attivita: Activity) {
-        programma(attivita.applicationContext)
+        // Un aggiornamento che non si programma non deve mai impedire all'app di aprirsi.
+        runCatching { programma(attivita.applicationContext) }.onFailure { Log.w("AggiornaDaSola", it) }
         if (segue) return
         segue = true
         attivita.application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
@@ -130,6 +131,7 @@ class ControlloVersioni : JobService() {
 /** Appena aggiornata, l'app si rimette in programma anche se non viene aperta. */
 class DopoAggiornamento : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) AggiornaDaSola.programma(ctx.applicationContext)
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) runCatching { AggiornaDaSola.programma(ctx.applicationContext) }
+            .onFailure { Log.w("AggiornaDaSola", it) }
     }
 }
