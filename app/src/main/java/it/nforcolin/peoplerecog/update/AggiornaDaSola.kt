@@ -18,9 +18,9 @@ import android.util.Log
 import kotlin.concurrent.thread
 
 /**
- * Tiene aggiornata l'app senza che nessuno la apra: ogni sei ore cerca la build nuova e, se Android lo
- * concede senza conferme, la installa. Con l'app in uso aspetta. Se non riesce non disturba: resta la
- * finestra all'apertura.
+ * Tiene aggiornata l'app senza che nessuno la apra: ogni ora cerca la build nuova, avvisa con
+ * una notifica e, se Android lo concede senza conferme, la installa. Con l'app in uso aspetta. Se non
+ * riesce restano la notifica e la finestra all'apertura.
  */
 object AggiornaDaSola {
     /** Segna le installazioni partite da qui: il loro esito non deve mostrare niente. */
@@ -37,6 +37,7 @@ object AggiornaDaSola {
     fun avvia(attivita: Activity) {
         // Un aggiornamento che non si programma non deve mai impedire all'app di aprirsi.
         runCatching { programma(attivita.applicationContext) }.onFailure { Log.w("AggiornaDaSola", it) }
+        AvvisoVersione.chiedi(attivita)
         if (segue) return
         segue = true
         attivita.application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
@@ -56,15 +57,13 @@ object AggiornaDaSola {
     // Il lavoro è uno solo e ha un numero tutto suo, lontano da quelli di WorkManager.
     @SuppressLint("SpecifyJobSchedulerIdRange")
     fun programma(ctx: Context) {
-        // Prima di Android 12 ogni installazione chiede conferma: resta la finestra all'apertura.
-        if (Build.VERSION.SDK_INT < 31) return
         val lavori = ctx.getSystemService(JobScheduler::class.java)
         // Rimetterlo in programma a ogni apertura farebbe ripartire il conto da capo.
-        if (lavori.getPendingJob(LAVORO) != null) return
+        if (lavori.getPendingJob(LAVORO)?.intervalMillis == ORA) return
         lavori.schedule(
             JobInfo.Builder(LAVORO, ComponentName(ctx, ControlloVersioni::class.java))
-                .setPeriodic(6 * ORA)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
+                .setPeriodic(ORA)
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPersisted(true)
                 .build(),
         )
@@ -80,14 +79,21 @@ object AggiornaDaSola {
 
     /** Cerca e installa. Gira fuori dal thread principale; restituisce cosa è successo, per il registro. */
     internal fun controlla(ctx: Context): String {
-        if (!ctx.packageManager.canRequestPackageInstalls()) return "manca il permesso di installare"
-        if (!ferma(ctx)) return "app in uso"
         val nuova = Aggiornamento.cerca(Aggiornamento.installata(ctx)) ?: return "già all'ultima build"
         val build = nuova.build
+        // Ad app aperta basta la finestra.
+        if (visibili == 0) AvvisoVersione.pronta(ctx, build)
+        // Prima di Android 12 ogni installazione chiede conferma: resta la finestra all'apertura.
+        if (Build.VERSION.SDK_INT < 31) return "serve la conferma"
+        if (!ctx.packageManager.canRequestPackageInstalls()) return "manca il permesso di installare"
+        if (!ferma(ctx)) return "app in uso"
+        // I modelli pesano: si scarica solo senza consumare i dati del telefono.
+        if (ctx.getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered) return "aspetta il Wi-Fi"
         val m = memoria(ctx)
         if (!daProvare(build, m.getLong("rifiutata", 0), m.getLong("quando", 0), System.currentTimeMillis())) return "build $build già rifiutata"
         // Si segna prima: se Android chiude l'app a metà, non si riprova subito. Riuscendo non serve più.
         m.edit().putLong("rifiutata", build).putLong("quando", System.currentTimeMillis()).commit()
+        AvvisoVersione.consegnata(ctx, build)
         try {
             if (!Aggiornamento.scaricaEInstalla(ctx, nuova, sottofondo = true)) {
                 m.edit().remove("rifiutata").remove("quando").apply()
@@ -106,6 +112,7 @@ object AggiornaDaSola {
         if (!intent.getBooleanExtra(SOTTOFONDO, false)) return false
         val stato = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)
         Log.i("AggiornaDaSola", "esito $stato ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()}")
+        if (stato != PackageInstaller.STATUS_SUCCESS) AvvisoVersione.consegnata(ctx, 0)
         // Android vorrebbe una conferma: la chiederà la finestra, quando l'app si apre.
         if (stato == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             runCatching { ctx.packageManager.packageInstaller.abandonSession(intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)) }
@@ -131,7 +138,8 @@ class ControlloVersioni : JobService() {
 /** Appena aggiornata, l'app si rimette in programma anche se non viene aperta. */
 class DopoAggiornamento : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) runCatching { AggiornaDaSola.programma(ctx.applicationContext) }
-            .onFailure { Log.w("AggiornaDaSola", it) }
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        runCatching { AggiornaDaSola.programma(ctx.applicationContext) }.onFailure { Log.w("AggiornaDaSola", it) }
+        runCatching { AvvisoVersione.aggiornata(ctx) }.onFailure { Log.w("AggiornaDaSola", it) }
     }
 }

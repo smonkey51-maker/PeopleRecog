@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- La rete serve solo a scaricare i modelli e ad aggiornare l'app: immagini e impronte dei visi non lasciano il telefono. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
