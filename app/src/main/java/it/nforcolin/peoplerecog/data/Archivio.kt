@@ -22,6 +22,15 @@ class Archivio(context: Context, nomeFile: String = "persone.json") {
     @Synchronized
     fun cancella(nome: String) = scrivi(persone.filter { it.nome != nome })
 
+    /** Falso se il nome nuovo è già di un'altra persona. */
+    @Synchronized
+    fun rinomina(prima: String, dopo: String): Boolean {
+        if (prima == dopo) return true
+        if (dopo.isBlank() || persone.any { it.nome == dopo }) return false
+        scrivi(persone.map { if (it.nome == prima) Persona(dopo, it.impronte) else it })
+        return true
+    }
+
     private fun scrivi(nuove: List<Persona>) {
         val json = JSONArray(
             nuove.map { p ->

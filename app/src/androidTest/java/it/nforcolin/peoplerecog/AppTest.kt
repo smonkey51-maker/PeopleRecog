@@ -55,6 +55,20 @@ class AppTest {
     @Before
     fun modelli() = Scorta.scarica(app) { }
 
+    /** Un nome sbagliato si corregge senza registrare di nuovo, e due persone non possono avere lo stesso. */
+    @Test
+    fun ilNomeSiCorregge() {
+        val archivio = Archivio(app, "prova-nomi.json")
+        archivio.persone.forEach { archivio.cancella(it.nome) }
+        archivio.salva(Persona("Mrio", listOf(floatArrayOf(1f, 2f))))
+        archivio.salva(Persona("Anna", listOf(floatArrayOf(3f, 4f))))
+        assertFalse(archivio.rinomina("Mrio", "Anna"))
+        assertTrue(archivio.rinomina("Mrio", "Mario"))
+        val riletto = Archivio(app, "prova-nomi.json").persone
+        assertEquals(setOf("Mario", "Anna"), riletto.map { it.nome }.toSet())
+        assertEquals(2f, riletto.first { it.nome == "Mario" }.impronte.single()[1])
+    }
+
     /** Chi aggiorna da una versione con i modelli nell'APK ha già le copie: si tengono, e il resto si butta. */
     @Test
     fun leCopieBuoneSiTengono() {
