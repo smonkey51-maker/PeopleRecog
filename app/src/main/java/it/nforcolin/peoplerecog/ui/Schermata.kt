@@ -106,6 +106,14 @@ fun Schermata(archivio: Archivio) {
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp)
                     .background(Color(0x99000000), CircleShape).padding(horizontal = 16.dp, vertical = 6.dp),
             )
+            // Sta sull'immagine: sotto, su uno schermo piccolo, spingerebbe fuori i tasti.
+            val avviso = appena?.let { "Fatto: da ora riconosco $it." }
+                ?: if (archivio.persone.isEmpty()) "Non conosco ancora nessuno. Aggiungi una persona: poi la riconosco quando la inquadri." else null
+            if (avviso != null && registrazione == null) Text(
+                avviso, color = Color.White, textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+                    .background(Color(0xCC000000), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
+            )
             // I bordi dell'immagine si accendono quando in scena c'è una persona registrata.
             val luce by animateFloatAsState(if (volti.any { it.riconosciuto }) 1f else 0f, tween(if (volti.any { it.riconosciuto }) 400 else 250), label = "luce")
             Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = luce }.bordiAccesi(Color(0xFF3DDC97), RoundedCornerShape(0.dp)))
@@ -162,11 +170,6 @@ fun Schermata(archivio: Archivio) {
                         )
                         OutlinedButton(onClick = { registrazione = null }) { Text("Annulla") }
                     } else {
-                        val nessuno = archivio.persone.isEmpty()
-                        if (appena != null || nessuno) Text(
-                            appena?.let { "Fatto: da ora riconosco $it." } ?: "Non conosco ancora nessuno. Aggiungi una persona e poi la riconosco quando la inquadri.",
-                            color = Color.White, textAlign = TextAlign.Center,
-                        )
                         Button(onClick = { chiediNome = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Aggiungi persona") }
                         // Alti uguali anche quando un nome va a capo.
                         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
