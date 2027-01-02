@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il segno tenue dietro al testo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="120dp" android:height="120dp" android:viewportWidth="120" android:viewportHeight="120">
+    <path android:strokeColor="@color/widget_motivo" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M50,36v-8a8,8 0,0 1,8 -8h8M94,20h8a8,8 0,0 1,8 8v8M110,84v8a8,8 0,0 1,-8 8h-8M66,100h-8a8,8 0,0 1,-8 -8v-8" />
+    <path android:fillColor="@color/widget_motivo" android:pathData="M80,40a12,13 0,1 1,-0.1 0zM60,84c0,-10 9,-14 20,-14s20,4 20,14z" />
+</vector>

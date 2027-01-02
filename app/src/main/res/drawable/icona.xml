@@ -1,8 +1,8 @@
+<!-- Un volto riconosciuto: il mirino è verde. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round"
-        android:pathData="M32,44V32H44 M64,32H76V44 M76,64V76H64 M44,76H32V64" />
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M54,42a9,9 0,1 1,-0.1 0z M41,70c0,-9 6,-13 13,-13s13,4 13,13z" />
+    <path android:strokeColor="#3DDC97" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M29,43V35a6,6 0,0 1,6 -6H43M65,29H73a6,6 0,0 1,6 6V43M79,65V73a6,6 0,0 1,-6 6H65M43,79H35a6,6 0,0 1,-6 -6V65" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,37a11,12 0,1 1,-0.100 0zM36,76c0,-9 8,-13 18,-13s18,4 18,13z" />
 </vector>

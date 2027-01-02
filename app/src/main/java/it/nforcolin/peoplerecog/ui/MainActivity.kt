@@ -28,14 +28,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import it.nforcolin.peoplerecog.data.Archivio
 
-// Fondo nero, superfici antracite e pulsanti bianchi, come nelle altre app.
-private val Colori = darkColorScheme(
+// Camera oscura: nero azzurrato, comandi bianchi, verde per chi si conosce.
+internal val Colori = darkColorScheme(
     primary = Color(0xFFF2F3F5), onPrimary = Color(0xFF101114),
-    background = Color.Black, surface = Color.Black, onSurface = Color(0xFFF2F3F5), onSurfaceVariant = Color(0xFFA8ACB6),
-    surfaceContainerHigh = Color(0xFF17181C), surfaceContainerHighest = Color(0xFF24262D),
+    background = Color(0xFF070B10), surface = Color(0xFF070B10), onSurface = Color(0xFFF2F3F5), onSurfaceVariant = Color(0xFFA8ACB6),
+    surfaceContainerHigh = Color(0xFF14202B), surfaceContainerHighest = Color(0xFF1E2C39),
     secondaryContainer = Color(0xFF2B2D34), onSecondaryContainer = Color.White, outline = Color(0xFF8A8F99),
 )
 
@@ -64,7 +65,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ConPermesso(concesso: Boolean, contenuto: @Composable () -> Unit) {
+internal fun ConPermesso(concesso: Boolean, contenuto: @Composable () -> Unit) {
     val context = LocalContext.current
     // La risposta arriva col ritorno in primo piano, che rilegge il permesso.
     val richiesta = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -75,14 +76,15 @@ private fun ConPermesso(concesso: Boolean, contenuto: @Composable () -> Unit) {
     if (concesso) {
         contenuto()
     } else {
+        SfondoMirini()
         Column(
             Modifier.fillMaxSize().padding(32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Per riconoscere le persone serve la fotocamera. Le immagini restano sul telefono.")
+            Text("Per riconoscere le persone serve la fotocamera. Le immagini restano sul telefono.", textAlign = TextAlign.Center)
             Button(onClick = { richiesta.launch(Manifest.permission.CAMERA) }) { Text("Consenti") }
-            Text("Se non succede nulla, attiva il permesso dalle impostazioni del telefono.")
+            Text("Se non succede nulla, attiva il permesso dalle impostazioni del telefono.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
 }

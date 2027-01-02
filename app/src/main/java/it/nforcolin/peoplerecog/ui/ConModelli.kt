@@ -67,6 +67,7 @@ fun ConModelli(contenuto: @Composable () -> Unit) {
 
     val totale = Scorta.MODELLI.sumOf { it.byte }
     val mega = (restano + 999_999) / 1_000_000
+    SfondoMirini()
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),

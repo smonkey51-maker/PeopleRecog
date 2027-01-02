@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_fondo">#FF0D1620</color>
+    <color name="widget_testo">#FFF2F3F5</color>
+    <color name="widget_tenue">#FFA8ACB6</color>
+    <color name="widget_accento">#FF3DDC97</color>
+    <color name="widget_su_accento">#FF070B10</color>
+    <color name="widget_motivo">#FF3DDC97</color>
+</resources>

@@ -52,6 +52,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures { compose = true }
+    testOptions { unitTests.isIncludeAndroidResources = true }
     // Librerie native compresse: l'APK si scarica in metà tempo, e si riscarica a ogni aggiornamento.
     packaging { jniLibs { useLegacyPackaging = true } }
     // Le prove girano sul codice ridotto da R8, come quello pubblicato.
@@ -62,6 +63,9 @@ android {
         disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
 }
+
+// Le foto delle schermate si fanno solo su richiesta: -Pfoto=cartella
+tasks.withType<Test>().configureEach { providers.gradleProperty("foto").orNull?.let { systemProperty("foto", it) } }
 
 dependencies {
     implementation("androidx.activity:activity-compose:1.13.1")
@@ -81,6 +85,11 @@ dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    "provaImplementation"(platform("androidx.compose:compose-bom:2026.12.00"))
+    "provaImplementation"("androidx.compose.ui:ui-test-manifest")
 
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")

@@ -3,12 +3,13 @@ package it.nforcolin.peoplerecog.data
 import android.content.Context
 import android.util.AtomicFile
 import it.nforcolin.peoplerecog.domain.Persona
+import it.nforcolin.peoplerecog.widget.WidgetMirino
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
 /** Le persone registrate, in un file privato dell'app. */
-class Archivio(context: Context, nomeFile: String = "persone.json") {
+class Archivio(private val context: Context, nomeFile: String = "persone.json") {
     private val file = AtomicFile(File(context.filesDir, nomeFile))
 
     @Volatile
@@ -47,6 +48,7 @@ class Archivio(context: Context, nomeFile: String = "persone.json") {
             throw e
         }
         persone = nuove
+        WidgetMirino.aggiorna(context)
     }
 
     private fun leggi(): List<Persona> {
