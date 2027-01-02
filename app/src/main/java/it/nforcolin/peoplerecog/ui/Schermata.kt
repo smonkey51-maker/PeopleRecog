@@ -1,5 +1,7 @@
 package it.nforcolin.peoplerecog.ui
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -76,6 +78,7 @@ fun Schermata(archivio: Archivio) {
     var raccolti by remember { mutableStateOf(0) }
     var chiediNome by remember { mutableStateOf(false) }
     var mostraPersone by remember { mutableStateOf(false) }
+    var appena by remember { mutableStateOf<String?>(null) }
 
     fun ricevi(nuovi: List<Volto>) {
         volti = nuovi
@@ -90,8 +93,10 @@ fun Schermata(archivio: Archivio) {
         if (raccolti >= CAMPIONI) {
             archivio.salva(Persona(r.nome, r.impronte.toList()))
             registrazione = null
+            appena = r.nome
         }
     }
+    LaunchedEffect(appena) { if (appena != null) { delay(6_000); appena = null } }
 
     Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(3f / 4f)) {
@@ -150,8 +155,18 @@ fun Schermata(archivio: Archivio) {
                         val avanzamento by animateFloatAsState(raccolti / CAMPIONI.toFloat(), tween(PAUSA_CAMPIONI_MS.toInt()), label = "raccolta")
                         Text("Registro ${r.nome}: guarda la fotocamera e muovi piano la testa", color = Color.White, textAlign = TextAlign.Center)
                         LinearProgressIndicator(progress = { avanzamento })
+                        // Se la barra è ferma si dice perché.
+                        Text(
+                            when { volti.isEmpty() -> "Non vedo nessun volto: avvicinati"; volti.size > 1 -> "Vedo ${volti.size} persone: ne serve una sola"; else -> "Così va bene, resta lì" },
+                            color = Color.White.copy(alpha = 0.8f), textAlign = TextAlign.Center,
+                        )
                         OutlinedButton(onClick = { registrazione = null }) { Text("Annulla") }
                     } else {
+                        val nessuno = archivio.persone.isEmpty()
+                        if (appena != null || nessuno) Text(
+                            appena?.let { "Fatto: da ora riconosco $it." } ?: "Non conosco ancora nessuno. Aggiungi una persona e poi la riconosco quando la inquadri.",
+                            color = Color.White, textAlign = TextAlign.Center,
+                        )
                         Button(onClick = { chiediNome = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Aggiungi persona") }
                         // Alti uguali anche quando un nome va a capo.
                         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -169,6 +184,7 @@ fun Schermata(archivio: Archivio) {
 
     if (chiediNome) {
         DialogoNome(
+            esistenti = archivio.persone.map { it.nome },
             annulla = { chiediNome = false },
             conferma = { nome ->
                 chiediNome = false
@@ -181,7 +197,7 @@ fun Schermata(archivio: Archivio) {
 }
 
 @Composable
-private fun DialogoNome(annulla: () -> Unit, conferma: (String) -> Unit) {
+private fun DialogoNome(esistenti: List<String>, annulla: () -> Unit, conferma: (String) -> Unit) {
     var nome by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = annulla,
@@ -189,7 +205,8 @@ private fun DialogoNome(annulla: () -> Unit, conferma: (String) -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = nome, onValueChange = { nome = it }, label = { Text("Nome") }, singleLine = true)
-                Text("Registra solo chi è d'accordo. Inquadra una persona alla volta.")
+                if (nome.trim() in esistenti) Text("${nome.trim()} c'è già: la registrazione nuova prende il posto di quella vecchia.")
+                Text("Registra solo chi è d'accordo. Dopo «Registra» inquadra solo questa persona.")
             }
         },
         confirmButton = { TextButton(enabled = nome.isNotBlank(), onClick = { conferma(nome.trim()) }) { Text("Registra") } },
@@ -202,24 +219,49 @@ private fun DialogoPersone(archivio: Archivio, chiudi: () -> Unit) {
     var persone by remember { mutableStateOf(archivio.persone) }
     // Una registrazione cancellata non si recupera: serve un secondo tocco.
     var daTogliere by remember { mutableStateOf<String?>(null) }
+    var daRinominare by remember { mutableStateOf<String?>(null) }
+    daRinominare?.let { prima ->
+        var nome by rememberSaveable(prima) { mutableStateOf(prima) }
+        val occupato = nome.trim() != prima && persone.any { it.nome == nome.trim() }
+        AlertDialog(
+            onDismissRequest = { daRinominare = null },
+            title = { Text("Correggi il nome") },
+            text = {
+                OutlinedTextField(
+                    value = nome, onValueChange = { nome = it }, label = { Text("Nome") }, singleLine = true, isError = occupato,
+                    supportingText = if (occupato) { { Text("Questo nome è già di un'altra persona.") } } else null,
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = nome.isNotBlank() && !occupato, onClick = {
+                    archivio.rinomina(prima, nome.trim())
+                    persone = archivio.persone
+                    daRinominare = null
+                }) { Text("Salva") }
+            },
+            dismissButton = { TextButton(onClick = { daRinominare = null }) { Text("Annulla") } },
+        )
+        return
+    }
     AlertDialog(
         onDismissRequest = chiudi,
         title = { Text("Persone registrate") },
         text = {
             if (persone.isEmpty()) {
-                Text("Nessuna persona registrata.")
+                Text("Ancora nessuno. Chiudi e tocca «Aggiungi persona».")
             } else {
                 LazyColumn {
                     items(persone, key = { it.nome }) { p ->
                         Row(Modifier.fillMaxWidth().animateItem(), verticalAlignment = Alignment.CenterVertically) {
                             Text(p.nome, Modifier.weight(1f))
+                            if (daTogliere != p.nome) TextButton(onClick = { daRinominare = p.nome }) { Text("Modifica") }
                             TextButton(onClick = {
                                 if (daTogliere == p.nome) {
                                     archivio.cancella(p.nome)
                                     persone = archivio.persone
                                     daTogliere = null
                                 } else daTogliere = p.nome
-                            }) { Text(if (daTogliere == p.nome) "Tocca per confermare" else "Cancella") }
+                            }) { Text(if (daTogliere == p.nome) "Sì, cancella" else "Cancella") }
                         }
                     }
                 }
